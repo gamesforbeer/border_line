@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Border Line Debug",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/border_line",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "preLaunchTask": "cargo build",
+      "sourceLanguages": ["rust"]
+    },
+    {
+      "name": "Border Line Release",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/release/border_line",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "preLaunchTask": "cargo build (release)",
+      "sourceLanguages": ["rust"]
+    }
+
+  ]
+}

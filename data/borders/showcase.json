@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "canvas": { "width": 900, "height": 640, "background": "#24201d" },
+  "light": { "azimuth_deg": 120, "elevation_deg": 50 },
+  "elements": [
+    { "type": "rail", "name": "rope", "points": [[40, 40], [600, 40]], "width": 24,
+      "ornament": { "pattern": "rope", "band": [0.0, 1.0], "period": 30, "depth": 0.25, "count": 2 } },
+    { "type": "rail", "name": "reeded", "points": [[40, 90], [600, 90]], "width": 26, "profile": "reeded", "material": "brass" },
+    { "type": "rail", "name": "scroll band", "points": [[40, 140], [600, 140]], "width": 30, "profile": "rim_flat",
+      "ornament": { "pattern": "scroll", "band": [0.18, 0.82], "period": 60, "depth": 0.15 } },
+    { "type": "rail", "name": "engraved strap", "points": [[40, 190], [600, 190]], "width": 30, "profile": "flat", "material": "silver",
+      "ornament": { "pattern": "scroll", "band": [0.1, 0.9], "period": 70, "depth": -0.08 } },
+    { "type": "rail", "name": "cornice", "points": [[40, 245], [600, 245]], "width": 44, "profile": "cornice", "material": "old_gold", "caps": "butt" },
+    { "type": "rail", "name": "ogee and pearls", "points": [[40, 300], [600, 300]], "width": 34, "profile": "ogee", "material": "bronze", "caps": "butt",
+      "ornament": { "pattern": "beads", "band": [0.55, 0.85], "period": 11, "depth": 0.5 } },
+    { "type": "rail", "name": "knurled collar", "points": [[40, 350], [600, 350]], "width": 26, "profile": "collar", "material": "iron",
+      "ornament": { "pattern": "knurl", "band": [0.1, 0.9], "period": 40, "depth": 0.1, "count": 6 } },
+
+    { "type": "rail", "name": "mitred zigzag", "points": [[40, 470], [130, 410], [220, 470], [310, 410], [400, 470], [490, 410], [580, 470]],
+      "width": 22, "profile": "picture_frame", "caps": "butt", "material": "copper",
+      "ornament": { "pattern": "laurel", "band": [0.56, 0.85], "period": 14, "depth": 0.3 } },
+    { "type": "rail", "name": "closed hexagon", "points": [[100, 540], [160, 540], [190, 590], [160, 620], [100, 620], [70, 590]], "closed": true,
+      "width": 14, "profile": "ridge" },
+
+    { "type": "knob", "name": "sphere", "center": [260, 580], "radius": 26 },
+    { "type": "knob", "name": "flared boss", "center": [340, 580], "radius": 30, "profile": "flared" },
+    { "type": "knob", "name": "petal dome", "center": [420, 580], "radius": 30, "profile": "dome", "material": "brass",
+      "ornament": { "pattern": "laurel", "band": [0.55, 0.95], "period": 22, "depth": 0.35 } },
+    { "type": "knob", "name": "pearl ring", "center": [500, 580], "radius": 26, "profile": "collar", "material": "silver",
+      "ornament": { "pattern": "beads", "band": [0.8, 0.98], "period": 6, "depth": 0.6 } },
+
+    { "type": "rail", "name": "column shaft", "points": [[740, 110], [740, 560]], "width": 70, "caps": "butt",
+      "ornament": { "pattern": "flutes", "band": [0.08, 0.92], "period": 40, "depth": -0.06, "count": 7 } },
+    { "type": "rail", "name": "column base", "points": [[690, 572], [790, 572]], "width": 26, "profile": "collar", "caps": "round" },
+    { "type": "rail", "name": "column base plinth", "points": [[680, 598], [800, 598]], "width": 26, "profile": "flat", "caps": "butt" },
+    { "type": "rail", "name": "column astragal", "points": [[700, 112], [780, 112]], "width": 12, "caps": "round" },
+    { "type": "rail", "name": "column capital", "points": [[680, 82], [800, 82]], "width": 44, "profile": "cornice", "caps": "butt", "flip": true },
+    { "type": "knob", "name": "finial", "center": [740, 40], "radius": 22, "profile": "flared" }
+  ]
+}

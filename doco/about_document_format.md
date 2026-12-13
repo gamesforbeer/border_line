@@ -1,0 +1,89 @@
+# The border document format
+
+A border is a JSON file: a canvas, a light, optional named materials and profiles, and an
+ordered list of elements. The model is `src/document.rs`; parsing is strict
+(`deny_unknown_fields`), so a misspelt key is an error rather than being silently ignored. Worked
+examples are in `data/borders/`.
+
+## Conventions
+
+- **Units** are document pixels, y down. Exporting at `--scale 2` gives twice the pixels.
+- **Colours** are sRGB hex strings: `"#e8a83c"`, or `"#rrggbbaa"` with alpha.
+- **Draw order** is list order: later elements sit on top and cast their shadows onto
+  earlier ones. The editor's list shows the top of the stack first.
+- **Image paths** are relative to the document's own folder.
+- **Profile coordinates**: `u` runs 0..1 across the moulding from the *left of travel* to the
+  right; `h` is height, in units of the moulding's width. For a frame (drawn clockwise), u = 0
+  is the outside edge and u = 1 the inside (sight) edge. A knob revolves the u = 0.5..1 half.
+
+## Top level
+
+```json
+{
+  "version": 1,
+  "canvas": { "width": 1600, "height": 150, "background": "#2a1d18" },
+  "light": { ... },
+  "materials": { "dark_gold": { "color": "#b08030", "roughness": 0.4, "grime": 0.6 } },
+  "profiles": { "my_bead": { "points": [[0, 0], [0.5, 0.3], [1, 0]], "smooth": true } },
+  "elements": [ ... ]
+}
+```
+
+`version` must be 1. A canvas background with zero alpha gives a transparent export.
+
+## Light
+
+| Field             | Default | Meaning                                                    |
+|-------------------|---------|------------------------------------------------------------|
+| `azimuth_deg`     | 120     | Where the light comes from, anticlockwise from screen right (135 = top left). |
+| `elevation_deg`   | 50      | Height above the page; 90 is straight on.                 |
+| `intensity`       | 1.0     | Overall brightness of the metal.                           |
+| `environment`     | 1.0     | Strength of the studio surround the metal reflects.        |
+| `shadow_length`   | 0.8     | Cast shadow length, times each element's height.           |
+| `shadow_softness` | 0.6     | Shadow blur, times each element's height.                  |
+| `shadow_opacity`  | 0.6     | 0..1.                                                      |
+
+## Materials
+
+Built-in: `gold`, `old_gold`, `brass`, `bronze`, `copper`, `silver`, `iron`. A document
+material with the same name overrides the built-in one. Fields: `color`, `roughness` (0 mirror ..
+1 satin), `grime` (darkening in the low parts of the profile and around ornament, 0..1).
+
+## Profiles
+
+Built-in (see `BUILTIN_PROFILES` in `src/profile.rs` for the one-line descriptions):
+`round`, `flat`, `ridge`, `rim_flat`, `reeded`, `picture_frame`, `cornice`, `ogee`, `cove`,
+`collar`, `dome`, `flared`. A custom profile is `points` (`[u, h]` pairs) with `smooth`
+choosing a smooth curve through the points (cubic Hermite, Catmull-Rom tangents) over straight facets.
+
+## Elements
+
+Every element takes an optional `name` and `hidden`.
+
+**rail**: an extrusion along a polyline, with mitred joins.
+`points` (2+), `width`, `closed` (default false), `caps` (`round` | `butt`, open rails only),
+`profile` (default `round`), `material` (default `gold`), `height` (relief multiplier, default 1),
+`flip` (mirror the profile), `ornament`.
+
+**frame**: a mitred rectangle. `rect` `[x, y, w, h]` is the outer edge; `width`, `profile`,
+`material`, `height`, `flip`, `ornament` as for a rail.
+
+**knob**: a revolved profile (a sphere, boss, rosette or flared bevel). `center`, `radius`,
+`profile`, `material`, `height`, `ornament` (runs around the circumference).
+
+**panel**: a flat fill, unlit. `rect`, `color` (also the tint on the image), `image` (a PNG,
+tiled), `image_scale`, `inset` (width of the darkening around the inside edge).
+
+## Ornament
+
+Relief laid over part of the profile and repeated along the length.
+
+| Field     | Default   | Meaning                                                          |
+|-----------|-----------|------------------------------------------------------------------|
+| `pattern` | `scroll`  | `scroll`, `laurel`, `beads`, `rope`, `flutes`, `knurl`.          |
+| `band`    | [0.2, 0.8]| The part of the profile it covers, in u.                         |
+| `period`  | 48        | Repeat length in pixels.                                         |
+| `depth`   | 0.25      | Relief height as a fraction of the band width. Negative engraves (and turns `flutes` from reeds into flutes). |
+| `count`   | 3         | Strands for `rope`, grooves for `flutes`, diamonds for `knurl`.  |
+| `phase`   | 0         | Shift along the length, in periods.                              |
+| `fit`     | true      | Stretch the period so each straight run holds whole repeats, so mitres meet cleanly. |

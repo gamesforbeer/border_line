@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "cargo build",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["build", "--color=always"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$rustc"],
+      "options": {
+        "env": { "RUSTFLAGS": "-A unused_variables -A unused_parens -A dead_code" }
+      }
+    },
+    {
+      "label": "cargo build (release)",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["build", "--release", "--color=always"],
+      "group": "build",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "cargo check (problems)",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["check", "--workspace", "--all-targets"],
+      "group": "build",
+      "problemMatcher": ["$rustc"],
+      "options": { "env": { "RUSTFLAGS": "-A unused_imports" } }
+    },
+    {
+      "label": "just vet",
+      "type": "shell",
+      "command": "just",
+      "args": ["vet"],
+      "problemMatcher": ["$rustc"]
+    }
+
+  ]
+}

@@ -1,0 +1,5 @@
+# Shell scripts must stay LF even on a Windows checkout, or bash chokes on the CR.
+*.sh text eol=lf
+
+# No git-LFS: the binary assets total a few MB, so plain git is simpler for whoever clones.
+# If big assets arrive later, add an LFS block here BEFORE the first commit of any of them.

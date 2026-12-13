@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "canvas": { "width": 1600, "height": 150, "background": "#2a1d18" },
+  "light": { "azimuth_deg": 115, "elevation_deg": 50, "intensity": 1.0, "environment": 1.0,
+             "shadow_length": 0.8, "shadow_softness": 0.6, "shadow_opacity": 0.6 },
+  "elements": [
+    { "type": "panel", "name": "marble", "rect": [0, 0, 1600, 150], "image": "../background.png", "image_scale": 0.9 },
+
+    { "type": "rail", "name": "top filigree", "points": [[20, 8], [1580, 8]], "width": 15, "caps": "butt",
+      "profile": "rim_flat", "ornament": { "pattern": "scroll", "band": [0.18, 0.82], "period": 90, "depth": 0.12 } },
+    { "type": "rail", "name": "bottom filigree", "points": [[20, 142], [1580, 142]], "width": 15, "caps": "butt",
+      "profile": "rim_flat", "ornament": { "pattern": "scroll", "band": [0.18, 0.82], "period": 90, "depth": 0.12 } },
+
+    { "type": "rail", "name": "upper pipe", "points": [[30, 29], [1570, 29]], "width": 10, "caps": "butt" },
+    { "type": "rail", "name": "lower pipe", "points": [[30, 121], [1570, 121]], "width": 10, "caps": "butt" },
+
+    { "type": "rail", "name": "collar UL", "points": [[19, 29], [28, 29]], "width": 15, "caps": "butt" },
+    { "type": "rail", "name": "collar UL step", "points": [[28, 29], [37, 29]], "width": 13, "caps": "butt" },
+    { "type": "rail", "name": "collar LL", "points": [[19, 121], [28, 121]], "width": 15, "caps": "butt" },
+    { "type": "rail", "name": "collar LL step", "points": [[28, 121], [37, 121]], "width": 13, "caps": "butt" },
+    { "type": "rail", "name": "collar UR", "points": [[1572, 29], [1581, 29]], "width": 15, "caps": "butt" },
+    { "type": "rail", "name": "collar UR step", "points": [[1563, 29], [1572, 29]], "width": 13, "caps": "butt" },
+    { "type": "rail", "name": "collar LR", "points": [[1572, 121], [1581, 121]], "width": 15, "caps": "butt" },
+    { "type": "rail", "name": "collar LR step", "points": [[1563, 121], [1572, 121]], "width": 13, "caps": "butt" },
+
+    { "type": "rail", "name": "left post", "points": [[11, 10], [11, 140]], "width": 18, "caps": "butt" },
+    { "type": "rail", "name": "right post", "points": [[1589, 10], [1589, 140]], "width": 18, "caps": "butt" },
+    { "type": "rail", "name": "ring TL", "points": [[1, 26], [21, 26]], "width": 4, "caps": "round" },
+    { "type": "rail", "name": "ring BL", "points": [[1, 124], [21, 124]], "width": 4, "caps": "round" },
+    { "type": "rail", "name": "ring TR", "points": [[1579, 26], [1599, 26]], "width": 4, "caps": "round" },
+    { "type": "rail", "name": "ring BR", "points": [[1579, 124], [1599, 124]], "width": 4, "caps": "round" },
+
+    { "type": "knob", "name": "knob TL", "center": [11, 10], "radius": 11 },
+    { "type": "knob", "name": "knob BL", "center": [11, 140], "radius": 11 },
+    { "type": "knob", "name": "knob TR", "center": [1589, 10], "radius": 11 },
+    { "type": "knob", "name": "knob BR", "center": [1589, 140], "radius": 11 }
+  ]
+}

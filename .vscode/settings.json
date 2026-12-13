@@ -1,0 +1,49 @@
+{
+  // Comment tags, as per code_standard.md. todo-tree surfaces them in the sidebar,
+  // which is the whole reason the tags are worth using consistently.
+  "todo-tree.general.tags": [
+    "TODO",        // unfinished work that needs to be re-visited.
+    "FIXME",       // known bug.
+    "WIP",         // Work (currently) In Progress, not ready for code review.
+    "KLUDGE",      // ugly because circumstances forced it.
+    "HACK",        // relies on an undocumented, unofficial, or unintended, behaviour.
+    "WHERE_IS",    // followed by the name of the bookmark.
+    "NOTE",        // something that would be covered in a code handover.
+    "ISSUE",       // call out an ISSUE or (ticket) number, as per: ISSUE: #1
+    "POLICY"       // a constraint the rest of the code must obey.
+  ],
+
+  "todo-tree.filtering.excludeGlobs": [
+    "**/.claude/**",
+    "**/target/**",
+    "**/node_modules/**"
+  ],
+
+  // rust-analyzer runs its own check on every save, which on a big workspace
+  // costs more than it gives. Turn these back on per-project if you disagree.
+  "rust-analyzer.diagnostics.enable": false,
+  "rust-analyzer.checkOnSave.enable": false,
+  "rust-analyzer.completion.autoimport.enable": false,
+
+  // The C++ extension fights rust-analyzer over .h/.c files pulled in by -sys crates.
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "C_Cpp.autocomplete": "disabled",
+  "C_Cpp.errorSquiggles": "disabled",
+
+  // Stops VS Code re-running .venv/Scripts/Activate.ps1 on every terminal.
+  "python.terminal.activateEnvironment": false,
+
+  "lldb.useBundled": true,
+  "lldb.showDisassembly": "auto",
+  "testExplorer.useNativeTesting": true,
+
+  "editor.inlayHints.enabled": "offUnlessPressed",
+  "window.commandCenter": true,
+  "debug.toolBarLocation": "commandCenter",
+  "terminal.integrated.fontFamily": "JetBrains Mono",
+
+  "files.associations": {},
+
+  // Project jargon the spell checker should stop underlining.
+  "cSpell.words": []
+}
