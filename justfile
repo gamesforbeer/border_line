@@ -95,8 +95,9 @@ run-release *ARGS:
 edit DOC="data/borders/s1_panel.json":
     cargo run --release --bin border_line -- {{DOC}}
 
-# Same renderer as the editor's Export, without a window. Options: --scale N, --transparent.
-# Example: just render data/borders/s1_panel.json .output/s1.png --scale 2 --transparent
+# Same renderer as the editor's Export, without a window. Options: --scale N, --transparent,
+# --size WxH (fit first: rails and frames get longer, nothing scales).
+# Example: just render data/borders/s1_panel.json .output/s1.png --scale 2 --size 900x150
 
 # Render a border document straight to PNG, no window.
 render DOC OUT *ARGS:
@@ -127,6 +128,12 @@ readme-images:
     done
     "$bin" render data/borders/s1_panel.json .output/s1_3x.png --scale 3
     convert .output/s1_3x.png -crop 900x450+0+0 +repage doco/images/s1_detail.png
+    # The fitting demo: one frame at three sizes, side by side.
+    "$bin" render data/borders/picture_frame.json .output/fit_a.png --size 300x260
+    "$bin" render data/borders/picture_frame.json .output/fit_b.png --size 420x420
+    "$bin" render data/borders/picture_frame.json .output/fit_c.png --size 760x300
+    convert .output/fit_a.png .output/fit_b.png .output/fit_c.png -bordercolor '#1c1714' -border 10 \
+        -background '#1c1714' -gravity center +append doco/images/fit_sizes.png
 
 # -------------------------------------------------------
 # test
@@ -169,7 +176,7 @@ dev:
 # added to the dependency list below, before check-last-ci. Nowhere else.
 
 # THE gate. Everything the project checks. Must pass before anything is pushed.
-vet: vet-editor vet-chars vet-scripts build test vet-doc find-new-smells check-last-ci
+vet: vet-editor vet-chars vet-scripts build vet-lib test vet-doc find-new-smells check-last-ci
     @just banner "vet passed" green
 
 # Without this a long vet can pass against a stale working tree while the real edit sits in
@@ -194,6 +201,13 @@ vet-scripts:
 vet-doc:
     cargo test --doc
     cargo doc --workspace --no-deps
+
+# The library must build with no GUI stack, as a git dependency with default-features = false
+# gets it. Catches an egui or eframe use that slipped outside the editor modules.
+
+# Build the library alone, without the editor feature.
+vet-lib:
+    cargo build --lib --no-default-features
 
 # Does the wasm target still build? Uncomment it in `vet` once a wasm target exists.
 vet-wasm:

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "canvas": { "width": 600, "height": 460, "background": "#1c1714" },
+  "canvas": { "width": 600, "height": 460, "background": "#1c1714", "stretch_x": [90, 510], "stretch_y": [90, 370] },
   "light": { "azimuth_deg": 125, "elevation_deg": 45 },
   "elements": [
     { "type": "panel", "name": "picture", "rect": [66, 66, 468, 328], "image": "../background.png", "image_scale": 1.0, "inset": 14 },

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "canvas": { "width": 400, "height": 300, "stretch_x": [60, 340], "stretch_y": [60, 240] },
+  "light": { "azimuth_deg": 125, "elevation_deg": 45 },
+  "elements": [
+    { "type": "frame", "name": "pearl edge", "rect": [3, 3, 394, 294], "width": 7,
+      "ornament": { "pattern": "beads", "band": [0.0, 1.0], "period": 7, "depth": 0.5 } },
+    { "type": "frame", "name": "moulding", "rect": [9, 9, 382, 282], "width": 30, "profile": "picture_frame",
+      "ornament": { "pattern": "laurel", "band": [0.56, 0.85], "period": 22, "depth": 0.3 } },
+
+    { "type": "knob", "name": "rosette TL", "center": [24, 24], "radius": 14, "profile": "flared",
+      "ornament": { "pattern": "beads", "band": [0.78, 0.98], "period": 6, "depth": 0.6 } },
+    { "type": "knob", "name": "rosette TR", "center": [376, 24], "radius": 14, "profile": "flared",
+      "ornament": { "pattern": "beads", "band": [0.78, 0.98], "period": 6, "depth": 0.6 } },
+    { "type": "knob", "name": "rosette BL", "center": [24, 276], "radius": 14, "profile": "flared",
+      "ornament": { "pattern": "beads", "band": [0.78, 0.98], "period": 6, "depth": 0.6 } },
+    { "type": "knob", "name": "rosette BR", "center": [376, 276], "radius": 14, "profile": "flared",
+      "ornament": { "pattern": "beads", "band": [0.78, 0.98], "period": 6, "depth": 0.6 } }
+  ]
+}

@@ -11,7 +11,8 @@ examples are in `data/borders/`.
 - **Colours** are sRGB hex strings: `"#e8a83c"`, or `"#rrggbbaa"` with alpha.
 - **Draw order** is list order: later elements sit on top and cast their shadows onto
   earlier ones. The editor's list shows the top of the stack first.
-- **Image paths** are relative to the document's own folder.
+- **Image paths** are relative to the document's own folder. A program embedding a border can
+  supply the image bytes instead, under the same name (`Border::with_image`).
 - **Profile coordinates**: `u` runs 0..1 across the moulding from the *left of travel* to the
   right; `h` is height, in units of the moulding's width. For a frame (drawn clockwise), u = 0
   is the outside edge and u = 1 the inside (sight) edge. A knob revolves the u = 0.5..1 half.
@@ -30,6 +31,30 @@ examples are in `data/borders/`.
 ```
 
 `version` must be 1. A canvas background with zero alpha gives a transparent export.
+
+## Canvas and fitting
+
+| Field        | Default          | Meaning                                                    |
+|--------------|------------------|------------------------------------------------------------|
+| `width`, `height` | required    | Canvas size in document pixels.                            |
+| `background` | transparent      | Fill behind everything.                                    |
+| `stretch_x`  | middle third     | `[from, to]`: the span of x that grows or shrinks on a fit. |
+| `stretch_y`  | middle third     | The same for y.                                            |
+
+Fitting (`Border::fit_to`, `render --size WxH`, the editor's Canvas > Fit) remaps every point on
+each axis: before `from` it stays put, after `to` it moves by the change in size, and inside the
+span it spreads out linearly. Rail points, frame and panel corners and knob centres move; widths,
+radii, insets, profile heights and ornament periods do not, so rails and frames get longer and
+the ornament refits along them. Image panels show more or less of their tiled image.
+
+The smallest size a document fits is its size minus the span (`Border::min_size`). A span of
+zero width can grow but not shrink. Fitting also fails if a frame would get too short to keep its
+sides apart. The fitted document records its moved spans, so fitting it again composes exactly;
+`Border` always fits from the document as loaded in any case.
+
+Put spans where there is nothing but straight run: between the corner pieces of a frame, between
+the posts of a rail panel. A knob inside a span moves proportionally (one in the middle stays in
+the middle).
 
 ## Light
 

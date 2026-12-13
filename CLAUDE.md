@@ -11,6 +11,8 @@ knobs and filigree rails. A border is a JSON document of elements (rails along p
 frames, revolved knobs, flat or image panels). A wgpu shader extrudes a cross-section profile along
 each one, adds a repeating relief ornament, and shades it as metal with cast shadows. The binary
 is an egui editor for arranging and tuning them, plus a headless `render` command for PNG export.
+It is also a library (taken as a git dependency with `default-features = false`): `Border` loads
+and fits a document, `Renderer` turns it into RGBA pixels, with no egui involved.
 
 ## Standard Operating Environment
 
@@ -49,17 +51,20 @@ Subsystem details live in `doco/`. Read the relevant file when a task touches th
 border_line/
 |-- src/
 |   |-- lib.rs        # scaffolding only: module declarations and re-exports
+|   |-- border.rs     # the library front door: Border (load, images, fit_to) and Renderer (-> Pixels)
+|   |-- fit.rs        # fitting to a new size by lengthening along the stretch spans
 |   |-- prelude.rs    # the everyday names, re-exported
 |   |-- main.rs       # a shell around the lib: logging, then cli::parse
 |   |-- document.rs   # the JSON model (serde, strict)
 |   |-- profile.rs    # cross-section profiles and the built-ins
 |   |-- library.rs    # name lookup: document materials/profiles, then built-ins
 |   |-- scene.rs      # Document -> GpuPrim list, mitres, picking
-|   |-- render.rs     # wgpu pipelines and the egui paint callback
+|   |-- render.rs     # wgpu pipelines and buffers for drawing a Scene (no egui)
 |   |-- shaders/border.wgsl  # the profile/ornament/metal/shadow shader
 |   |-- export.rs     # offscreen render to PNG, headless device
-|   |-- app.rs        # the eframe editor
-|   \-- ui_panels.rs  # the editor's side panels
+|   |-- app.rs        # the eframe editor and its egui paint callback (feature "editor")
+|   \-- ui_panels.rs  # the editor's side panels (feature "editor")
+|-- examples/embed.rs  # library use: an embedded border, fitted and rendered to PNG
 |-- data/           # product data: background.png and the sample borders in data/borders/
 |-- doco/           # about_<subsystem>.md deep dives, indexed above; images/ holds the README pictures (just readme-images)
 |-- test_data/      # fixtures and inputs for tests and dev utilities
@@ -92,7 +97,9 @@ just vet            # THE gate: must pass before pushing
 - Document units are pixels, y down; profile u = 0 is the left of travel (a frame's outside).
 - Colours in documents are sRGB hex; the shader works in linear and encodes sRGB itself.
 - `GpuPrim` (scene.rs) and `Prim` (border.wgsl) must match field for field.
-- wgpu is reached through `eframe::egui_wgpu::wgpu`, never a direct dependency, so versions cannot drift.
+- wgpu is a direct dependency pinned to eframe's version; bump the two together (see doco/about_rendering.md).
+- No egui outside `app.rs` and `ui_panels.rs`: the library builds without the `editor` feature (`just vet-lib`).
+- Fitting never scales anything; it only moves points (see doco/about_document_format.md).
 - Visual changes: check with `just render-samples` and look at `.output/samples/`.
 
 <!-- Fill in as the project grows one. The template has none of these on purpose; they are

@@ -1,11 +1,10 @@
 // --------------------------------------------------------------------------------------------------------------------
-// GPU side: pipelines, buffers and textures for drawing a Scene, shared by the egui viewport and the PNG export.
+// GPU side: pipelines, buffers and textures for drawing a Scene, shared by the editor viewport and the export.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use bytemuck::{Pod, Zeroable};
-use eframe::egui_wgpu::{self, wgpu};
 use wgpu::util::DeviceExt;
 
 use crate::document::Light;
@@ -322,43 +321,6 @@ fn make_image_group(
             wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
         ],
     })
-}
-
-// --------------------------------------------------------------------------------------------------------------------
-// egui viewport hook
-
-/// One frame's draw of the scene inside an egui panel.
-pub struct ViewportCallback {
-    pub scene: Arc<Scene>,
-    pub view: View,
-}
-
-impl egui_wgpu::CallbackTrait for ViewportCallback {
-    fn prepare(
-        &self,
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        _screen: &egui_wgpu::ScreenDescriptor,
-        _encoder: &mut wgpu::CommandEncoder,
-        resources: &mut egui_wgpu::CallbackResources,
-    ) -> Vec<wgpu::CommandBuffer> {
-        if let Some(renderer) = resources.get_mut::<BorderRenderer>() {
-            renderer.upload(device, queue, &self.scene);
-            renderer.set_view(queue, &self.view, &self.scene.light);
-        }
-        Vec::new()
-    }
-
-    fn paint(
-        &self,
-        _info: eframe::egui::PaintCallbackInfo,
-        pass: &mut wgpu::RenderPass<'static>,
-        resources: &egui_wgpu::CallbackResources,
-    ) {
-        if let Some(renderer) = resources.get::<BorderRenderer>() {
-            renderer.draw(pass);
-        }
-    }
 }
 
 // --------------------------------------------------------------------------------------------------------------------

@@ -7,14 +7,14 @@ use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
 use anyhow::{anyhow, bail, Context as _};
-use eframe::egui_wgpu::wgpu;
 
+use crate::border::{Border, RenderOptions, Renderer};
 use crate::document::Document;
 use crate::images::ImageStore;
 use crate::render::{BorderRenderer, View};
 use crate::scene::Scene;
 
-/// Straight-alpha RGBA8 pixels, row major.
+/// Straight-alpha sRGB RGBA8 pixels, row major, 4 bytes a pixel with no row padding.
 pub struct Pixels {
     pub width: u32,
     pub height: u32,
@@ -171,9 +171,17 @@ fn unpremultiply(px: &mut [u8]) {
     }
 }
 
-pub fn write_png(path: &Path, pixels: &Pixels) -> anyhow::Result<()> {
-    let file = std::fs::File::create(path).with_context(|| format!("creating {}", path.display()))?;
-    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), pixels.width, pixels.height);
+impl Pixels {
+    /// The pixels as a PNG file's bytes.
+    pub fn to_png(&self) -> anyhow::Result<Vec<u8>> {
+        let mut out = Vec::new();
+        encode_png(&mut out, self)?;
+        Ok(out)
+    }
+}
+
+fn encode_png(sink: impl std::io::Write, pixels: &Pixels) -> anyhow::Result<()> {
+    let mut enc = png::Encoder::new(sink, pixels.width, pixels.height);
     enc.set_color(png::ColorType::Rgba);
     enc.set_depth(png::BitDepth::Eight);
     let mut writer = enc.write_header()?;
@@ -182,18 +190,18 @@ pub fn write_png(path: &Path, pixels: &Pixels) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Loads a document, renders it without a window, and writes a PNG.
-pub fn render_file(doc_path: &Path, out_path: &Path, scale: f32, transparent: bool) -> anyhow::Result<()> {
-    let doc = Document::load(doc_path)?;
-    let mut images = ImageStore::default();
-    images.set_base_dir(doc_path.parent().map(Path::to_path_buf));
-    let scene = export_scene(&doc, &mut images, transparent);
-    for problem in &scene.problems {
-        log::warn!("{problem}");
+pub fn write_png(path: &Path, pixels: &Pixels) -> anyhow::Result<()> {
+    let file = std::fs::File::create(path).with_context(|| format!("creating {}", path.display()))?;
+    encode_png(std::io::BufWriter::new(file), pixels)
+}
+
+/// Loads a document, optionally fits it to a size, renders it without a window, and writes a PNG.
+pub fn render_file(doc_path: &Path, out_path: &Path, size: Option<[f32; 2]>, options: &RenderOptions) -> anyhow::Result<()> {
+    let mut border = Border::load(doc_path)?;
+    if let Some([width, height]) = size {
+        border.fit_to(width, height)?;
     }
-    let (device, queue) = headless_device()?;
-    let mut renderer = BorderRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
-    let pixels = render_pixels(&device, &queue, &mut renderer, &scene, scale)?;
+    let pixels = Renderer::new()?.render(&border, options)?;
     write_png(out_path, &pixels)?;
     log::info!("wrote {} ({}x{})", out_path.display(), pixels.width, pixels.height);
     Ok(())
@@ -216,6 +224,13 @@ mod tests {
         let mut clear = [0, 0, 0, 0];
         unpremultiply(&mut clear);
         assert_eq!(clear, [0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn png_bytes_decode_back_to_the_same_pixels() {
+        let pixels = Pixels { width: 2, height: 1, rgba: vec![255, 0, 0, 255, 0, 128, 255, 64] };
+        let (w, h, rgba) = crate::images::decode_png(&pixels.to_png().unwrap()).unwrap();
+        assert_eq!((w, h, rgba), (2, 1, pixels.rgba.clone()));
     }
 
     #[test]

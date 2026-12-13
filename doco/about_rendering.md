@@ -4,6 +4,20 @@ The pipeline is `Document` -> `Scene` (CPU, `src/scene.rs`) -> one WGSL shader
 (`src/shaders/border.wgsl`) driven by `BorderRenderer` (`src/render.rs`). The editor and the
 PNG export use the same renderer, so what the viewport shows is what gets exported.
 
+## The library surface
+
+For use as a crate, `src/border.rs` is the front door: `Border` (a document plus its images,
+`load` / `from_json` / `with_image`, `fit_to` via `src/fit.rs`) and `Renderer` (a device plus a
+`BorderRenderer` on an `Rgba8Unorm` target, `render` -> `Pixels`, read back through
+`export::render_pixels`). Nothing in the library touches egui: the editor's paint callback
+(`ViewportCallback`) lives in `src/app.rs`, and `app`, `ui_panels`, eframe, rfd and flexi_logger
+all sit behind the default `editor` feature. `just vet-lib` builds the library without it, so a
+stray egui use outside the editor fails the gate.
+
+wgpu is a direct dependency pinned to the version eframe uses, and re-exported as
+`border_line::wgpu`. If eframe moves to a new wgpu, bump both together: two wgpu versions in one
+tree make the editor's device types and the renderer's disagree, which is a compile error.
+
 ## Scene: flattening
 
 `Scene::build` turns every visible element into `GpuPrim`s, a 144-byte struct (nine vec4s)

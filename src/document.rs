@@ -59,11 +59,27 @@ pub struct Canvas {
     /// Fill behind everything; give it zero alpha for a transparent export.
     #[serde(default = "Canvas::default_background")]
     pub background: Rgba,
+    /// The span [from, to] of x that grows or shrinks when the border is fitted to a new width.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stretch_x: Option<[f32; 2]>,
+    /// The same for y and the height.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stretch_y: Option<[f32; 2]>,
 }
 
 impl Canvas {
     fn default_background() -> Rgba {
         Rgba::new(0, 0, 0, 0)
+    }
+
+    /// The x stretch span, defaulting to the middle third of the width.
+    pub fn stretch_zone_x(&self) -> [f32; 2] {
+        self.stretch_x.unwrap_or([self.width / 3.0, self.width * 2.0 / 3.0])
+    }
+
+    /// The y stretch span, defaulting to the middle third of the height.
+    pub fn stretch_zone_y(&self) -> [f32; 2] {
+        self.stretch_y.unwrap_or([self.height / 3.0, self.height * 2.0 / 3.0])
     }
 }
 
@@ -445,7 +461,7 @@ impl Document {
     pub fn new(width: f32, height: f32) -> Self {
         Self {
             version: FORMAT_VERSION,
-            canvas: Canvas { width, height, background: Rgba::rgb(40, 36, 34) },
+            canvas: Canvas { width, height, background: Rgba::rgb(40, 36, 34), stretch_x: None, stretch_y: None },
             light: Light::default(),
             materials: BTreeMap::new(),
             profiles: BTreeMap::new(),

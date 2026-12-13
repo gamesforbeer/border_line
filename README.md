@@ -12,7 +12,8 @@ A quick little vibe-coded tool for making fancy metal borders: picture frames, p
 posts, mouldings, columns, knobs and filigree rails. You describe the border in a small JSON
 file, a wgpu shader turns it into shiny gold (or brass, or silver), and an egui editor lets you
 push the pieces around until it looks right. Then you export a PNG for your game UI, web page
-or whatever needs a frame.
+or whatever needs a frame, or pull it into your own Rust program as a crate and render
+borders at whatever size you need.
 
 ![A gold rail panel with filigree, pipes, posts and knobs over red marble](doco/images/s1_panel.png)
 
@@ -80,6 +81,16 @@ misspelt key is an error rather than quietly ignored. Every field and default is
 [doco/about_document_format.md](doco/about_document_format.md), and the shader is explained in
 [doco/about_rendering.md](doco/about_rendering.md).
 
+### Any size, without stretching the picture
+
+A border can be fitted to a new size. Rails and frames get longer or shorter and the ornament
+repeats to fill them, but nothing is scaled: knobs, corners and moulding widths stay exactly as
+drawn. Each axis has a stretch span (`stretch_x`, `stretch_y` on the canvas, default the middle
+third). Things before the span stay put, things after it move with the edge, and things inside
+it spread out.
+
+![The same picture frame fitted to three sizes: small and square, tall, and long and thin](doco/images/fit_sizes.png)
+
 ## Running it
 
 You need Linux with a Vulkan driver, [just](https://github.com/casey/just) and the GTK 3 headers (`sudo apt install libgtk-3-dev`) for the file dialogs.
@@ -92,8 +103,9 @@ just render data/borders/picture_frame.json .output/frame.png --scale 2
 just render-samples                         # every sample, to .output/samples/
 ```
 
-`render` takes `--scale N` for a bigger PNG and `--transparent` to drop the background colour.
-Hide the panel elements too if you want only the metal.
+`render` takes `--scale N` for a bigger PNG, `--size WxH` to fit the border to a size first,
+and `--transparent` to drop the background colour. Hide the panel elements too if you want only
+the metal.
 
 ### In the editor
 
@@ -103,6 +115,68 @@ Hide the panel elements too if you want only the metal.
 - `Ctrl+Z` / `Ctrl+Shift+Z` to undo and redo, `Ctrl+S` to save.
 - The file is watched, so you can edit the JSON in another editor and watch it update.
 - File > Export PNG writes the same image as `just render`.
+- The Canvas section sets the stretch spans (the orange bars beside the canvas) and has a Fit
+  button to try a new size; undo puts it back.
+
+## Use it from your own Rust code
+
+It is not on crates.io; take it straight from GitHub. Turn the default features off and you
+get the renderer only, with no egui, windowing or GTK:
+
+```toml
+[dependencies]
+border_line = { git = "https://github.com/gamesforbeer/border_line", default-features = false }
+```
+
+That pulls in wgpu 24 and a few small, common crates (serde, png, anyhow, log and friends).
+Nothing ties your program to an egui version or any other GUI: you only ever get bytes back.
+
+Copy a border's `.json` into your project, then:
+
+```rust
+use border_line::{Border, Pixels, RenderOptions, Renderer};
+
+const FRAME_JSON: &str = include_str!("borders/ui_frame.json");
+
+struct FrameArt {
+    renderer: Renderer,  // make once and reuse (opens GPU device)
+    border: Border,      // the settings 
+}
+
+impl FrameArt {
+    fn new() -> anyhow::Result<Self> {
+        Ok(Self { renderer: Renderer::new()?, border: Border::from_json(FRAME_JSON)? })
+    }
+
+    /// Call when your window changes size, not every frame.
+    fn render_image(&mut self, width: f32, height: f32) -> anyhow::Result<Pixels> {
+        self.border.fit_to(width, height)?;
+        self.renderer.render(&self.border, &RenderOptions { scale: 1.0, transparent: true })
+    }
+}
+```
+
+[data/borders/ui_frame.json](data/borders/ui_frame.json) is pure metal with a see-through
+middle, made to go around a window or panel. A border with an image panel (like the marble in
+the samples) needs its image too: `.with_image("../background.png", png_bytes)`, under the name
+its JSON uses.
+
+You get `Pixels { width, height, rgba }`: straight-alpha sRGB RGBA8, no row padding. What you
+do with them is up to you:
+
+- **egui**: `egui::ColorImage::from_rgba_unmultiplied([w, h], &pixels.rgba)`, then
+  `ctx.load_texture(...)`.
+- **wgpu**: `queue.write_texture(...)` into an `Rgba8UnormSrgb` texture.
+- **a file**: `pixels.to_png()` gives PNG bytes.
+
+`Border::load(path)` reads a document from disk and finds its images next to it instead.
+`Renderer::new()` opens its own GPU device; if your program already has one, pass it in with
+`Renderer::with_device(device, queue)` (use `border_line::wgpu` so the versions match). It
+renders on the GPU, so it needs a working Vulkan, Metal or DX12 driver even with no window.
+
+[examples/embed.rs](examples/embed.rs) is the whole thing as a runnable program:
+`cargo run --example embed -- out.png 640 360` (it renders twice from one renderer, as a
+window resize would).
 
 ## Status
 

@@ -13,7 +13,7 @@ use crate::document::{Document, Element, Frame, Panel};
 use crate::export;
 use crate::geom::Vec2;
 use crate::images::ImageStore;
-use crate::render::{BorderRenderer, View, ViewportCallback};
+use crate::render::{BorderRenderer, View};
 use crate::scene::{self, Scene};
 use crate::ui_panels;
 
@@ -499,7 +499,7 @@ impl BorderApp {
                 egui::CollapsingHeader::new("Light").default_open(true).show(ui, |ui| {
                     ui_panels::light_editor(ui, &mut self.doc.light);
                 });
-                egui::CollapsingHeader::new("Canvas").show(ui, |ui| ui_panels::canvas_editor(ui, &mut self.doc.canvas));
+                egui::CollapsingHeader::new("Canvas").show(ui, |ui| ui_panels::canvas_editor(ui, &mut self.doc));
                 egui::CollapsingHeader::new("Materials").show(ui, |ui| ui_panels::materials_editor(ui, &mut self.doc));
                 egui::CollapsingHeader::new("Profiles").show(ui, |ui| ui_panels::profiles_editor(ui, &mut self.doc));
             });
@@ -652,6 +652,16 @@ impl BorderApp {
         let canvas = self.scene.canvas;
         let canvas_rect = Rect::from_min_max(self.to_screen(rect, canvas.min), self.to_screen(rect, canvas.max));
         painter.rect_stroke(canvas_rect, 0.0, Stroke::new(1.0, Color32::from_gray(90)), egui::StrokeKind::Outside);
+        // The stretch spans, as bars just outside the top and left edges.
+        let span = Stroke::new(3.0, Color32::from_rgba_unmultiplied(230, 150, 60, 140));
+        let [x0, x1] = self.doc.canvas.stretch_zone_x();
+        let [y0, y1] = self.doc.canvas.stretch_zone_y();
+        let top = canvas_rect.top() - 5.0;
+        let left = canvas_rect.left() - 5.0;
+        let sx = |x: f32| self.to_screen(rect, Vec2::new(x, 0.0)).x;
+        let sy = |y: f32| self.to_screen(rect, Vec2::new(0.0, y)).y;
+        painter.line_segment([Pos2::new(sx(x0), top), Pos2::new(sx(x1), top)], span);
+        painter.line_segment([Pos2::new(left, sy(y0)), Pos2::new(left, sy(y1))], span);
         let Some(el) = self.selected.and_then(|i| self.doc.elements.get(i)) else { return };
         let line = Stroke::new(1.0, Color32::from_rgb(90, 170, 255));
         match el {
@@ -772,5 +782,42 @@ impl eframe::App for BorderApp {
         self.commit_undo(pointer_down);
         self.update_title(ctx);
         ctx.request_repaint_after(Duration::from_secs_f64(DISK_POLL_SECS));
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// egui viewport hook: the editor's own; the library itself knows nothing of egui.
+
+/// One frame's draw of the scene inside an egui panel.
+pub struct ViewportCallback {
+    pub scene: Arc<Scene>,
+    pub view: View,
+}
+
+impl egui_wgpu::CallbackTrait for ViewportCallback {
+    fn prepare(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        _screen: &egui_wgpu::ScreenDescriptor,
+        _encoder: &mut wgpu::CommandEncoder,
+        resources: &mut egui_wgpu::CallbackResources,
+    ) -> Vec<wgpu::CommandBuffer> {
+        if let Some(renderer) = resources.get_mut::<BorderRenderer>() {
+            renderer.upload(device, queue, &self.scene);
+            renderer.set_view(queue, &self.view, &self.scene.light);
+        }
+        Vec::new()
+    }
+
+    fn paint(
+        &self,
+        _info: eframe::egui::PaintCallbackInfo,
+        pass: &mut wgpu::RenderPass<'static>,
+        resources: &egui_wgpu::CallbackResources,
+    ) {
+        if let Some(renderer) = resources.get::<BorderRenderer>() {
+            renderer.draw(pass);
+        }
     }
 }

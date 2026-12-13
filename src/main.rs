@@ -25,8 +25,8 @@ fn main() -> ExitCode {
             log::info!("\n{}", cli::USAGE);
             Ok(())
         }
-        Command::Render { doc, out, scale, transparent } => {
-            border_line::export::render_file(&doc, &out, scale, transparent)
+        Command::Render { doc, out, scale, size, transparent } => {
+            border_line::export::render_file(&doc, &out, size, &border_line::RenderOptions { scale, transparent })
         }
         Command::Edit { doc } => border_line::app::run(doc),
     });

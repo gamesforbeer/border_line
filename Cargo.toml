@@ -16,12 +16,14 @@ serde_json      = "1"
 itertools       = "0.13"
 strum           = "0.27"         # enum iteration, Display
 strum_macros    = "0.27"
-# GUI: egui hosted by eframe on its wgpu backend. wgpu itself is reached through eframe's re-export so the versions never drift.
-eframe          = { version = "=0.31.1", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"] }
+# The renderer. Must stay the version eframe 0.31.1 uses: a second wgpu in the tree makes the editor fail to compile.
+wgpu            = "24.0.5"
 bytemuck        = { version = "1", features = ["derive"] }      # Pod casts for the GPU instance and uniform buffers
-flexi_logger    = { version = "0.31", features = ["colors"] }   # the log sink
-png             = "0.17"         # PNG export of the rendered border
-rfd             = { version = "0.15", default-features = false, features = ["gtk3"] }   # native open/save dialogs
+png             = "0.17"         # PNG decode of panel images, encode of renders
+# The editor (feature "editor"): egui hosted by eframe on its wgpu backend, the log sink, native dialogs.
+eframe          = { version = "=0.31.1", optional = true, default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"] }
+flexi_logger    = { version = "0.31", optional = true, features = ["colors"] }
+rfd             = { version = "0.15", optional = true, default-features = false, features = ["gtk3"] }
 
 # The personal toolbox: ADTs, file/codec wrappers, fast format strings, background workers,
 # NLP. Two features -- "core" is the wasm-safe foundation, "research" adds the native-only
@@ -29,6 +31,16 @@ rfd             = { version = "0.15", default-features = false, features = ["gtk
 # is what makes the credentials work. Take a crate from rustyducks before adding a new one.
 # rustyducks    = { git = "ssh://git@github.com/busyDuckman/rustyducks.git", branch = "main", default-features = false, features = ["core"] }
 # rustyducks    = { path = "../rustyducks", default-features = false, features = ["core"] }   # while changing both at once
+
+# A library user who only wants pixels sets default-features = false and gets no GUI stack at all.
+[features]
+default = ["editor"]
+editor  = ["dep:eframe", "dep:flexi_logger", "dep:rfd"]
+
+[[bin]]
+name = "border_line"
+path = "src/main.rs"
+required-features = ["editor"]
 
 [profile.dev]
 opt-level = 0

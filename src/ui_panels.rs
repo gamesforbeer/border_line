@@ -10,6 +10,7 @@ use crate::color::Rgba;
 use crate::document::{Canvas, Caps, Document, Element, Frame, Knob, Light, Material, Ornament, Panel, Pattern, ProfileSpec, Rail};
 use crate::geom::Vec2;
 use crate::images::relative_path;
+use crate::fit;
 use crate::library;
 use crate::profile::ProfileTable;
 
@@ -494,18 +495,81 @@ pub fn light_editor(ui: &mut egui::Ui, light: &mut Light) {
     });
 }
 
-pub fn canvas_editor(ui: &mut egui::Ui, canvas: &mut Canvas) {
+pub fn canvas_editor(ui: &mut egui::Ui, doc: &mut Document) {
+    let canvas = &mut doc.canvas;
     egui::Grid::new("canvas_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label("size");
         ui.horizontal(|ui| {
             ui.add(egui::DragValue::new(&mut canvas.width).speed(1.0).range(1.0..=16384.0));
             ui.add(egui::DragValue::new(&mut canvas.height).speed(1.0).range(1.0..=16384.0));
-        });
+        })
+        .response
+        .on_hover_text("Resizes the canvas only; Fit below also moves the elements");
         ui.end_row();
         ui.label("background");
         rgba_button(ui, &mut canvas.background).on_hover_text("Zero alpha gives a transparent export");
         ui.end_row();
+        let (width, height) = (canvas.width, canvas.height);
+        let default_x = [width / 3.0, width * 2.0 / 3.0];
+        let default_y = [height / 3.0, height * 2.0 / 3.0];
+        stretch_row(ui, "stretch x", &mut canvas.stretch_x, default_x, width);
+        stretch_row(ui, "stretch y", &mut canvas.stretch_y, default_y, height);
     });
+
+    ui.separator();
+    ui.label("Fit: make rails and frames longer or shorter to reach a new size; nothing is scaled.");
+    let id = ui.id().with("fit_target");
+    let mut target: [f32; 2] = ui.data(|d| d.get_temp(id)).unwrap_or([doc.canvas.width, doc.canvas.height]);
+    let [min_w, min_h] = fit::min_size(doc);
+    let mut message: Option<String> = ui.data(|d| d.get_temp(id.with("message")));
+    ui.horizontal(|ui| {
+        ui.add(egui::DragValue::new(&mut target[0]).speed(1.0).range(1.0..=16384.0));
+        ui.add(egui::DragValue::new(&mut target[1]).speed(1.0).range(1.0..=16384.0));
+        let hint = format!("Smallest this border fits: {min_w:.0} x {min_h:.0}");
+        if ui.button("Fit").on_hover_text(hint).clicked() {
+            match fit::fit(doc, target[0], target[1]) {
+                Ok(fitted) => {
+                    *doc = fitted;
+                    message = None;
+                }
+                Err(e) => {
+                    log::warn!("fit: {e:#}");
+                    message = Some(format!("{e:#}"));
+                }
+            }
+        }
+    });
+    if let Some(text) = &message {
+        ui.colored_label(Color32::from_rgb(230, 120, 90), text);
+    }
+    ui.data_mut(|d| {
+        d.insert_temp(id, target);
+        d.insert_temp(id.with("message"), message);
+    });
+}
+
+/// One stretch span: the default middle third until ticked, then two editable edges.
+fn stretch_row(ui: &mut egui::Ui, label: &str, span: &mut Option<[f32; 2]>, default: [f32; 2], len: f32) {
+    ui.label(label).on_hover_text("The part of the canvas that grows or shrinks when the border is fitted");
+    ui.horizontal(|ui| {
+        let mut custom = span.is_some();
+        if ui.checkbox(&mut custom, "").on_hover_text("Off: the middle third").changed() {
+            *span = custom.then_some(default);
+        }
+        match span {
+            Some([from, to]) => {
+                ui.add(egui::DragValue::new(from).speed(1.0).range(0.0..=len));
+                ui.add(egui::DragValue::new(to).speed(1.0).range(0.0..=len));
+                if *to < *from {
+                    std::mem::swap(from, to);
+                }
+            }
+            None => {
+                ui.weak(format!("{:.0} .. {:.0}", default[0], default[1]));
+            }
+        }
+    });
+    ui.end_row();
 }
 
 // --------------------------------------------------------------------------------------------------------------------

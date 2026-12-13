@@ -1,5 +1,6 @@
 // --------------------------------------------------------------------------------------------------------------------
-// PNG images for panel fills: decoded to RGBA8 and cached, reloaded when the file on disk changes.
+// PNG images for panel fills: decoded to RGBA8 and cached, reloaded when the file on disk changes,
+// or handed over from memory by a program that embeds its borders.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -43,12 +44,14 @@ pub fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
 pub struct ImageStore {
     base_dir: Option<PathBuf>,
     cache: HashMap<PathBuf, (Option<SystemTime>, Arc<RgbaImage>)>,
+    /// Images supplied in memory, keyed by the name a document's `image` field uses; these win over files.
+    memory: HashMap<String, Arc<RgbaImage>>,
     next_id: u64,
 }
 
 impl std::fmt::Debug for ImageStore {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ImageStore({} cached, base {:?})", self.cache.len(), self.base_dir)
+        write!(f, "ImageStore({} cached, {} in memory, base {:?})", self.cache.len(), self.memory.len(), self.base_dir)
     }
 }
 
@@ -68,7 +71,26 @@ impl ImageStore {
         }
     }
 
+    /// Supplies an image from memory under the name documents refer to it by, e.g. "../background.png".
+    pub fn insert_png(&mut self, name: &str, png_bytes: &[u8]) -> Result<(), String> {
+        let (width, height, pixels) = decode_png(png_bytes).map_err(|e| format!("image {name}: {e}"))?;
+        self.insert_rgba(name, width, height, pixels)
+    }
+
+    /// Supplies straight-alpha RGBA8 pixels from memory under the name documents refer to them by.
+    pub fn insert_rgba(&mut self, name: &str, width: u32, height: u32, pixels: Vec<u8>) -> Result<(), String> {
+        if width == 0 || height == 0 || pixels.len() != width as usize * height as usize * 4 {
+            return Err(format!("image {name}: {} bytes is not {width}x{height} RGBA", pixels.len()));
+        }
+        self.next_id += 1;
+        self.memory.insert(name.to_string(), Arc::new(RgbaImage { id: self.next_id, width, height, pixels }));
+        Ok(())
+    }
+
     pub fn get(&mut self, rel: &str) -> Result<Arc<RgbaImage>, String> {
+        if let Some(image) = self.memory.get(rel) {
+            return Ok(image.clone());
+        }
         let path = self.resolve(rel);
         let modified = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
         if let Some((stamp, image)) = self.cache.get(&path) {
