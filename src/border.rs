@@ -11,6 +11,7 @@ use crate::document::Document;
 use crate::export::{self, Pixels};
 use crate::fit;
 use crate::images::ImageStore;
+use crate::insets::{self, Insets};
 use crate::render::BorderRenderer;
 use crate::scene::Scene;
 
@@ -95,6 +96,12 @@ impl Border {
     /// Back to the authored size.
     pub fn reset_size(&mut self) {
         self.doc = self.source.clone();
+    }
+
+    /// Margins from the canvas edges to the content area inside the border, at its current size, for laying out
+    /// controls or a viewport. Only rails and frame sides along the edges count; see insets.rs for the rule.
+    pub fn insets(&self) -> Result<Insets> {
+        insets::insets(&self.doc)
     }
 
     /// Anything that will be left out of the render: unknown profiles or materials, missing images.

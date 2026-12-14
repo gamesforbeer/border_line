@@ -223,8 +223,8 @@ impl BorderRenderer {
     pub fn set_view(&self, queue: &wgpu::Queue, view: &View, light: &Light) {
         let l = light_vector(light);
         let globals = Globals {
-            view: [view.origin.x, view.origin.y, view.doc_per_px.max(1e-6), 0.0],
-            viewport: [view.size_px[0].max(1.0), view.size_px[1].max(1.0), if self.format.is_srgb() { 0.0 } else { 1.0 }, 0.0],
+            view: [view.origin.x, view.origin.y, view.doc_per_px.max(1e-6), light.smooth.clamp(0.0, 1.0)],
+            viewport: [view.size_px[0].max(1.0), view.size_px[1].max(1.0), if self.format.is_srgb() { 0.0 } else { 1.0 }, light.across.clamp(0.0, 1.0)],
             light: [l[0], l[1], l[2], light.intensity.max(0.0)],
             light2: [
                 light.environment.max(0.0),

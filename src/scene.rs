@@ -48,7 +48,7 @@ pub struct GpuPrim {
     pub mat: [f32; 4],
     /// Ornament band u0, u1, period in pixels, depth.
     pub orn: [f32; 4],
-    /// Ornament phase in periods, count, radius of the band (knobs).
+    /// Ornament phase in periods, count, radius of the band (knobs), stroke weight.
     pub orn2: [f32; 4],
 }
 
@@ -384,7 +384,7 @@ fn relief_prim(kind: u32, r: &Relief, width: f32) -> GpuPrim {
         if u1 - u0 > 1e-3 {
             prim.head[2] = orn.pattern.shader_id();
             prim.orn = [u0, u1, orn.period.max(2.0), orn.depth];
-            prim.orn2 = [orn.phase, orn.count.max(1) as f32, 0.0, 0.0];
+            prim.orn2 = [orn.phase, orn.count.max(1) as f32, 0.0, orn.weight.clamp(0.2, 4.0)];
         }
     }
     prim
@@ -497,6 +497,7 @@ mod tests {
         // 180 / 30 = 6 repeats exactly, so the fitted period is unchanged.
         assert!((top.orn[2] - 30.0).abs() < 1e-4);
         assert_eq!(top.head[2], Pattern::Beads.shader_id());
+        assert_eq!(top.orn2[3], 1.0);
     }
 
     #[test]

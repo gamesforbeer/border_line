@@ -67,6 +67,8 @@ the middle).
 | `shadow_length`   | 0.8     | Cast shadow length, times each element's height.           |
 | `shadow_softness` | 0.6     | Shadow blur, times each element's height.                  |
 | `shadow_opacity`  | 0.6     | 0..1.                                                      |
+| `across`          | 0       | 0..1: how far each rail turns the light into its own cross-section. At 0 there is one true light, so a post running towards it looks flat beside the pipes across it; towards 1 every rail gets the same highlight stripe, as an illustrator would draw it. Knobs and shadows are unaffected. |
+| `smooth`          | 0       | 0..1: blend from the crisp studio (a bright soft box, a hot highlight line, bright grazing edges) to a soft one: a broad lobe round the light with dark edges, so pipes and posts roll smoothly from shadow to a cream highlight. |
 
 ## Materials
 
@@ -105,10 +107,11 @@ Relief laid over part of the profile and repeated along the length.
 
 | Field     | Default   | Meaning                                                          |
 |-----------|-----------|------------------------------------------------------------------|
-| `pattern` | `scroll`  | `scroll`, `laurel`, `beads`, `rope`, `flutes`, `knurl`.          |
+| `pattern` | `scroll`  | `scroll`, `vine`, `laurel`, `beads`, `rope`, `flutes`, `knurl`.  |
 | `band`    | [0.2, 0.8]| The part of the profile it covers, in u.                         |
 | `period`  | 48        | Repeat length in pixels.                                         |
 | `depth`   | 0.25      | Relief height as a fraction of the band width. Negative engraves (and turns `flutes` from reeds into flutes). |
 | `count`   | 3         | Strands for `rope`, grooves for `flutes`, diamonds for `knurl`.  |
 | `phase`   | 0         | Shift along the length, in periods.                              |
+| `weight`  | 1         | Stroke thickness for `scroll`, `vine` and `laurel` (0.2..4).     |
 | `fit`     | true      | Stretch the period so each straight run holds whole repeats, so mitres meet cleanly. |

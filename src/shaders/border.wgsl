@@ -4,8 +4,8 @@
 // The Prim struct must match scene::GpuPrim field for field.
 
 struct Globals {
-    view: vec4<f32>,      // doc x, y at the viewport's top left; doc units per pixel; unused
-    viewport: vec4<f32>,  // width px, height px, 1 to encode sRGB on output, unused
+    view: vec4<f32>,      // doc x, y at the viewport's top left; doc units per pixel; smooth (soft studio blend)
+    viewport: vec4<f32>,  // width px, height px, 1 to encode sRGB on output, across (turn the light across rails)
     light: vec4<f32>,     // unit vector towards the light (x right, y down, z at the viewer), intensity
     light2: vec4<f32>,    // environment, shadow length, shadow softness, shadow opacity
 };
@@ -19,7 +19,7 @@ struct Prim {
     color: vec4<f32>,
     mat: vec4<f32>,
     orn: vec4<f32>,       // band u0, u1, period px, depth
-    orn2: vec4<f32>,      // phase, count, band radius (knobs)
+    orn2: vec4<f32>,      // phase, count, band radius (knobs), stroke weight
 };
 
 @group(0) @binding(0) var<uniform> g: Globals;
@@ -228,36 +228,78 @@ fn leaf(q: vec2<f32>, angle: f32, half_len: f32, half_wid: f32) -> f32 {
 }
 
 // X is along in band widths (centred on the cell), Y across the band (-0.5..0.5), a = cell length in band widths.
-fn scroll_cell(x: f32, y: f32, a: f32) -> f32 {
+fn scroll_cell(x: f32, y: f32, a: f32, wt: f32) -> f32 {
     let cx = x / a + 0.5;
     let amp = 0.3;
     let wave = amp * sin(TAU * cx);
     let dwave = amp * TAU * cos(TAU * cx) / a;
-    var h = tube(abs(y - wave) / sqrt(1.0 + dwave * dwave), 0.075);
+    var h = tube(abs(y - wave) / sqrt(1.0 + dwave * dwave), 0.075 * wt);
     // A curl in each hollow of the vine, turning opposite ways, and a ringed eye beside each.
     let q = vec2<f32>(x, y);
     let c1 = vec2<f32>(0.06 * a, -0.08);
     let c2 = vec2<f32>(0.5 * a + 0.06 * a, 0.08);
-    h = max(h, 0.9 * tube(spiral_dist(q - c1, 0.16, 0.36, 1.0), 0.06));
-    h = max(h, 0.9 * tube(spiral_dist(q - c2, 0.16, 0.36, -1.0), 0.06));
+    h = max(h, 0.9 * tube(spiral_dist(q - c1, 0.16, 0.36, 1.0), 0.06 * wt));
+    h = max(h, 0.9 * tube(spiral_dist(q - c2, 0.16, 0.36, -1.0), 0.06 * wt));
     let e1 = length(q - vec2<f32>(-0.24 * a, 0.2));
     let e2 = length(q - vec2<f32>(0.26 * a, -0.2));
-    h = max(h, 0.8 * max(tube(abs(e1 - 0.19), 0.05), tube(e1, 0.075)));
-    h = max(h, 0.8 * max(tube(abs(e2 - 0.19), 0.05), tube(e2, 0.075)));
+    h = max(h, 0.8 * max(tube(abs(e1 - 0.19), 0.05 * wt), tube(e1, 0.075 * wt)));
+    h = max(h, 0.8 * max(tube(abs(e2 - 0.19), 0.05 * wt), tube(e2, 0.075 * wt)));
     return h;
 }
 
-fn laurel_cell(x: f32, y: f32, a: f32) -> f32 {
+fn laurel_cell(x: f32, y: f32, a: f32, wt: f32) -> f32 {
     let q = vec2<f32>(x, y);
-    var h = 0.6 * tube(abs(y), 0.07);
+    var h = 0.6 * tube(abs(y), 0.07 * wt);
     let len = min(0.42, 0.48 * a);
     h = max(h, leaf(q - vec2<f32>(-0.22 * a, -0.2), -0.55, len, 0.16));
     h = max(h, leaf(q - vec2<f32>(0.22 * a, 0.2), 0.55, len, 0.16));
     return h;
 }
 
+// Flat-topped stroke: a plateau with a rounded shoulder, so the work reads as cast metal with a crisp edge.
+fn strap(d: f32, hw: f32) -> f32 {
+    let t = clamp(d / max(hw, 1e-4), 0.0, 1.0);
+    return 1.0 - t * t * t;
+}
+
+// A spiral arm that thins as it winds in, ending in a round eye: hw at the outside.
+fn curl(q: vec2<f32>, gap: f32, rmax: f32, turn: f32, hw: f32) -> f32 {
+    let r = length(q);
+    let taper = 0.35 + 0.65 * clamp(r / rmax, 0.0, 1.0);
+    let arm = strap(spiral_dist(q, gap, rmax, turn), hw * taper);
+    return max(arm, strap(r, 1.3 * hw));
+}
+
+// One half wave of the vine, crest at the origin on the -y side, its hollow towards +y; offsets in band widths.
+fn vine_half(q: vec2<f32>, wt: f32) -> f32 {
+    let lw = mix(1.0, wt, 0.5);
+    // A C-scroll hanging from the crest into the hollow, a leaf springing before it and a ringed eye after it.
+    var h = curl(q - vec2<f32>(0.45, 0.04), 0.3, 0.42, 1.0, 0.13 * wt);
+    h = max(h, leaf(q - vec2<f32>(-1.05, 0.12), 0.7, 0.45, 0.2 * lw));
+    let e = length(q - vec2<f32>(1.5, 0.2));
+    h = max(h, 0.9 * max(strap(abs(e - 0.16), 0.065 * wt), strap(e, 0.08 * wt)));
+    // A bud on the outer side of the stem, where it heads back across the band.
+    h = max(h, 0.85 * leaf(q - vec2<f32>(-2.1, -0.26), -0.35, 0.28, 0.12 * lw));
+    return h;
+}
+
+// X is along in band widths (centred on the cell), Y across the band (-0.5..0.5), a = cell length in band widths.
+fn vine_cell(x: f32, y: f32, a: f32, wt: f32) -> f32 {
+    let k = TAU / a;
+    let amp = 0.3;
+    let s = sin(k * x);
+    let wave = amp * s;
+    let dwave = amp * k * cos(k * x);
+    // The stem swells at the crests and pinches where it crosses the middle, like a pen stroke.
+    var h = strap(abs(y - wave) / sqrt(1.0 + dwave * dwave), wt * (0.08 + 0.06 * s * s));
+    // The two half waves are a glide reflection of each other.
+    h = max(h, vine_half(vec2<f32>(x + 0.25 * a, y), wt));
+    h = max(h, vine_half(vec2<f32>(x - 0.25 * a, -y), wt));
+    return h;
+}
+
 // Relief 0..1 at band position bu (0..1 across) and cell position cx (periods, any range).
-fn pattern_at(pattern: u32, bu: f32, cx: f32, a: f32, count: f32) -> f32 {
+fn pattern_at(pattern: u32, bu: f32, cx: f32, a: f32, count: f32, wt: f32) -> f32 {
     let y = bu - 0.5;
     let f = fract(cx);
     let x = (f - 0.5) * a;
@@ -265,10 +307,10 @@ fn pattern_at(pattern: u32, bu: f32, cx: f32, a: f32, count: f32) -> f32 {
     switch pattern {
         case 1u: {
             // Neighbouring cells too, so features near a cell edge are not cut off.
-            h = max(scroll_cell(x, y, a), max(scroll_cell(x - a, y, a), scroll_cell(x + a, y, a)));
+            h = max(scroll_cell(x, y, a, wt), max(scroll_cell(x - a, y, a, wt), scroll_cell(x + a, y, a, wt)));
         }
         case 2u: {
-            h = max(laurel_cell(x, y, a), max(laurel_cell(x - a, y, a), laurel_cell(x + a, y, a)));
+            h = max(laurel_cell(x, y, a, wt), max(laurel_cell(x - a, y, a, wt), laurel_cell(x + a, y, a, wt)));
         }
         case 3u: {
             let rb = 0.46 * min(1.0, a);
@@ -286,6 +328,9 @@ fn pattern_at(pattern: u32, bu: f32, cx: f32, a: f32, count: f32) -> f32 {
             let t2 = fract(count * (cx - y / a));
             h = min(1.0 - abs(2.0 * t1 - 1.0), 1.0 - abs(2.0 * t2 - 1.0)) * 2.0;
             h = min(h, 1.0);
+        }
+        case 7u: {
+            h = max(vine_cell(x, y, a, wt), max(vine_cell(x - a, y, a, wt), vine_cell(x + a, y, a, wt)));
         }
         default: {}
     }
@@ -307,15 +352,23 @@ fn environment(r: vec3<f32>, l: vec3<f32>, rough: f32) -> f32 {
     return 0.72 + 1.1 * soft_box - 0.62 * floor_dark + 0.5 * rim;
 }
 
-fn shade_metal(n: vec3<f32>, base: vec3<f32>, rough: f32, ao: f32) -> vec3<f32> {
+// A soft studio: one broad lobe round the light falling to a dark surround, so tubes roll off smoothly.
+fn environment_smooth(r: vec3<f32>, l: vec3<f32>) -> f32 {
+    let k = 0.5 + 0.5 * dot(r, l);
+    return 0.12 + 1.05 * pow(k, 2.5);
+}
+
+fn shade_metal(n: vec3<f32>, base: vec3<f32>, rough: f32, ao: f32, l: vec3<f32>) -> vec3<f32> {
     let v = vec3<f32>(0.0, 0.0, 1.0);
-    let l = g.light.xyz;
     let r = reflect(-v, n);
-    let env = environment(r, l, rough) * g.light2.x;
-    let shininess = mix(220.0, 12.0, rough);
-    let spec = pow(max(dot(r, l), 0.0), shininess) * (shininess + 2.0) / 30.0;
+    let soft = g.view.w;
+    let env = mix(environment(r, l, rough), environment_smooth(r, l), soft) * g.light2.x;
+    // The smooth studio also broadens and calms the key highlight and keeps grazing edges dark.
+    let shininess = mix(220.0, 12.0, rough) * mix(1.0, 0.15, soft);
+    let spec = pow(max(dot(r, l), 0.0), shininess) * (shininess + 2.0) / 30.0 * mix(1.0, 0.35, soft);
     let diffuse = 0.18 * max(dot(n, l), 0.0);
-    let fresnel = base + (vec3<f32>(1.0) - base) * pow(1.0 - clamp(n.z, 0.0, 1.0), 5.0);
+    let edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 5.0) * mix(1.0, 0.3, soft);
+    let fresnel = base + (vec3<f32>(1.0) - base) * edge;
     let lit = fresnel * (env + diffuse) + base * spec * 0.6 + vec3<f32>(spec) * 0.4;
     return lit * g.light.w * ao;
 }
@@ -365,6 +418,20 @@ fn shade_panel(pr: Prim, p: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(rgb * alpha, alpha);
 }
 
+// The light a relief is shaded by: across swings it into a rail's own section, so posts shine as pipes do.
+fn relief_light(pr: Prim, geo: Geo) -> vec3<f32> {
+    let l = g.light.xyz;
+    if (pr.head.x != KIND_RAIL) {
+        return l;
+    }
+    let axis = vec3<f32>(geo.along, 0.0);
+    let section = l - axis * dot(l, axis);
+    if (length(section) < 1e-4) {
+        return l;
+    }
+    return normalize(mix(l, normalize(section), g.viewport.w));
+}
+
 fn shade_relief(pr: Prim, p: vec2<f32>) -> vec4<f32> {
     var geo = geo_of(pr, p);
     if (!geo.keep) {
@@ -398,9 +465,10 @@ fn shade_relief(pr: Prim, p: vec2<f32>) -> vec4<f32> {
             let cx = geo.v / period + pr.orn2.x;
             let count = pr.orn2.y;
             let e = 0.01;
-            let r0 = pattern_at(pattern, bu, cx, a, count);
-            let ru = pattern_at(pattern, bu + e, cx, a, count);
-            let rv = pattern_at(pattern, bu, cx + e / a, a, count);
+            let wt = pr.orn2.w;
+            let r0 = pattern_at(pattern, bu, cx, a, count, wt);
+            let ru = pattern_at(pattern, bu + e, cx, a, count, wt);
+            let rv = pattern_at(pattern, bu, cx + e / a, a, count, wt);
             let amp = depth * band;
             h = h + amp * r0;
             slope_u = slope_u + amp * (ru - r0) / (e * band);
@@ -414,9 +482,10 @@ fn shade_relief(pr: Prim, p: vec2<f32>) -> vec4<f32> {
     let relief = pr.shape.z;
     let grad = (geo.across * slope_u + geo.along * slope_v) * relief;
     let n = normalize(vec3<f32>(-grad, 1.0));
-    let h_norm = clamp(prof.x / pr.mat.y, 0.0, 1.0);
+    // Grime settles by height including the relief, so raised work stands up out of it.
+    let h_norm = clamp(h / pr.mat.y, 0.0, 1.0);
     let ao = mix(1.0, (0.25 + 0.75 * smoothstep(0.0, 0.85, h_norm)) * orn_ao, pr.mat.x);
-    let rgb = shade_metal(n, pr.color.rgb, pr.color.a, ao);
+    let rgb = shade_metal(n, pr.color.rgb, pr.color.a, ao, relief_light(pr, geo));
     return finish(rgb, cov);
 }
 

@@ -48,14 +48,16 @@ A **profile** is the cross-section of the moulding: its height across its width.
 `ogee`, `cove`, `collar`, `dome`, `flared`), and you can draw your own by dragging points.
 
 An **ornament** is a relief pattern stamped along the length, inside a band of the profile:
-`scroll` filigree, `laurel` leaves, `beads`, `rope`, `flutes` and `knurl`. Positive depth is
+`scroll` and `vine` filigree, `laurel` leaves, `beads`, `rope`, `flutes` and `knurl`. Positive depth is
 raised, negative is engraved. The repeat stretches so each straight run holds whole copies.
 
 A **material** is a metal colour plus roughness and grime: `gold`, `old_gold`, `brass`,
 `bronze`, `copper`, `silver` and `iron` are built in, and a document can add its own.
 
-One **light** sets the direction, the strength of the reflected studio surround, and the
-length, blur and darkness of the cast shadows.
+One **light** sets the direction, the strength of the reflected studio surround, how far each
+rail turns it across itself (so upright posts shine like the pipes), how soft the studio is
+(smooth gradients round tubes rather than a hard highlight line), and the length, blur and
+darkness of the cast shadows.
 
 ### A tiny example
 
@@ -175,6 +177,11 @@ do with them is up to you:
 - **a file**: `pixels.to_png()` gives PNG bytes.
 
 `Border::load(path)` reads a document from disk and finds its images next to it instead.
+
+To place your controls or viewport inside the frame, `border.insets()?` gives the margins from
+each window edge to the inside: `Insets { left, right, top, bottom }`, in pixels at `scale: 1.0`
+(multiply by the scale otherwise), for the border's current size. Only the rails and frame sides
+running along the edges count; corner knobs and short trim pieces may poke a little past it.
 
 The renderer needs a GPU device, and you say which:
 

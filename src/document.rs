@@ -99,6 +99,10 @@ pub struct Light {
     /// Shadow blur, as a multiple of each element's height.
     pub shadow_softness: f32,
     pub shadow_opacity: f32,
+    /// How far each rail turns the light to fall across its own section, 0 (one true light) .. 1.
+    pub across: f32,
+    /// Blend from the crisp studio (0) to a soft one (1) whose gradients roll smoothly round tubes.
+    pub smooth: f32,
 }
 
 impl Default for Light {
@@ -111,6 +115,8 @@ impl Default for Light {
             shadow_length: 0.8,
             shadow_softness: 0.6,
             shadow_opacity: 0.6,
+            across: 0.0,
+            smooth: 0.0,
         }
     }
 }
@@ -169,6 +175,8 @@ pub enum Pattern {
     /// Running vine with curls, the classic filigree.
     #[default]
     Scroll,
+    /// Calligraphic filigree: swelling stems, tapering curls, veined leaves and ringed eyes.
+    Vine,
     /// Bay leaves along a stem.
     Laurel,
     /// A string of pearls.
@@ -191,6 +199,7 @@ impl Pattern {
             Pattern::Rope => 4,
             Pattern::Flutes => 5,
             Pattern::Knurl => 6,
+            Pattern::Vine => 7,
         }
     }
 }
@@ -212,11 +221,13 @@ pub struct Ornament {
     pub phase: f32,
     /// Stretch the period so each straight run holds a whole number of repeats.
     pub fit: bool,
+    /// Stroke thickness for the line patterns (scroll, vine, laurel), 1 = as drawn.
+    pub weight: f32,
 }
 
 impl Default for Ornament {
     fn default() -> Self {
-        Self { pattern: Pattern::Scroll, band: [0.2, 0.8], period: 48.0, depth: 0.25, count: 3, phase: 0.0, fit: true }
+        Self { pattern: Pattern::Scroll, band: [0.2, 0.8], period: 48.0, depth: 0.25, count: 3, phase: 0.0, fit: true, weight: 1.0 }
     }
 }
 
@@ -524,6 +535,23 @@ mod tests {
         let orn = frame.ornament.as_ref().unwrap();
         assert_eq!(orn.pattern, Pattern::Laurel);
         assert!(orn.fit);
+        assert_eq!(orn.weight, 1.0);
+        assert_eq!(doc.light.across, 0.0);
+        assert_eq!(doc.light.smooth, 0.0);
+    }
+
+    #[test]
+    fn vine_weight_and_across_parse() {
+        let json = r#"{ "canvas": { "width": 10, "height": 10 }, "light": { "across": 0.8, "smooth": 0.5 },
+                        "elements": [ { "type": "rail", "points": [[0, 5], [10, 5]], "width": 4,
+                                        "ornament": { "pattern": "vine", "weight": 1.5 } } ] }"#;
+        let doc = Document::from_json(json).unwrap();
+        assert_eq!(doc.light.across, 0.8);
+        assert_eq!(doc.light.smooth, 0.5);
+        let Element::Rail(rail) = &doc.elements[0] else { panic!("expected a rail") };
+        let orn = rail.ornament.as_ref().unwrap();
+        assert_eq!(orn.pattern, Pattern::Vine);
+        assert_eq!(orn.weight, 1.5);
     }
 
     #[test]

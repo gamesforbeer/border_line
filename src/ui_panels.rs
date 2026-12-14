@@ -371,6 +371,11 @@ fn ornament_editor(ui: &mut egui::Ui, ornament: &mut Option<Ornament>, is_rail: 
             ui.add(egui::DragValue::new(&mut orn.count).range(1..=24));
             ui.end_row();
         }
+        if matches!(orn.pattern, Pattern::Scroll | Pattern::Vine | Pattern::Laurel) {
+            ui.label("weight").on_hover_text("Stroke thickness, 1 = as drawn");
+            ui.add(egui::Slider::new(&mut orn.weight, 0.2..=4.0));
+            ui.end_row();
+        }
         ui.label("phase").on_hover_text("Shift along the length, in periods");
         ui.add(egui::DragValue::new(&mut orn.phase).speed(0.01));
         ui.end_row();
@@ -482,6 +487,12 @@ pub fn light_editor(ui: &mut egui::Ui, light: &mut Light) {
         ui.end_row();
         ui.label("environment");
         ui.add(egui::Slider::new(&mut light.environment, 0.0..=2.0));
+        ui.end_row();
+        ui.label("across").on_hover_text("Turn the light across each rail, so posts and pipes shine alike");
+        ui.add(egui::Slider::new(&mut light.across, 0.0..=1.0));
+        ui.end_row();
+        ui.label("smooth").on_hover_text("Soft studio: gentler gradients round pipes and posts, no hard highlight line");
+        ui.add(egui::Slider::new(&mut light.smooth, 0.0..=1.0));
         ui.end_row();
         ui.label("shadow length");
         ui.add(egui::Slider::new(&mut light.shadow_length, 0.0..=4.0));

@@ -15,6 +15,7 @@ pub mod export;
 pub mod fit;
 pub mod geom;
 pub mod images;
+pub mod insets;
 pub mod library;
 pub mod prelude;
 pub mod profile;
@@ -26,5 +27,6 @@ pub mod ui_panels;
 pub use border::{Border, Gpu, RenderOptions, Renderer};
 pub use document::Document;
 pub use export::Pixels;
+pub use insets::Insets;
 // The wgpu this crate was built against, for callers who pass in their own device.
 pub use wgpu;

@@ -19,6 +19,12 @@ A `Renderer` either shares the caller's device (`Renderer::with_device`) or open
 picks `Gpu::LowPower` (integrated, what a library user wants) or `Gpu::HighPerformance`
 (discrete, what the `render` command uses). The editor uses eframe's device directly.
 
+`Border::insets` (`src/insets.rs`) gives the margins of the content area for callers laying out
+inside the border. Only edge pieces count: a rail segment or frame side whose box crosses the
+canvas centre line on one axis and lies wholly to one side of it on the other. Knobs, short trim
+and panels are ignored; metal over the canvas centre is an error (no inside). The framed samples
+keep their margins at any fitted size, and a test pins that.
+
 wgpu is a direct dependency pinned to the version eframe uses, and re-exported as
 `border_line::wgpu`. If eframe moves to a new wgpu, bump both together: two wgpu versions in one
 tree make the editor's device types and the renderer's disagree, which is a compile error.
@@ -51,12 +57,18 @@ Each prim is drawn as a screen quad over its bounds. Per fragment:
 2. **Profile**: height and slope at u, from the table.
 3. **Ornament**: `pattern_at` returns relief 0..1 for a band position and cell position;
    three samples give its gradient. Relief adds to height and slope, and darkens the ground
-   (raised work) or the cuts (engraved work).
+   (raised work) or the cuts (engraved work). Grime goes by height including the relief, so
+   raised work stands up out of it. `vine` builds its strokes with `strap` (flat top, crisp
+   shoulder) so they read as cast metal; `scroll` and `laurel` use the rounder `tube`.
 4. **Normal** from the combined gradient, scaled by the element's `height`.
-5. **Metal**: reflect the view ray and look up a procedural studio surround (bright soft box
+5. **Light**: for rails, `relief_light` swings the light towards the rail's own cross-section
+   by the document's `across` (Globals `viewport.w`), so posts and pipes shine alike.
+   The document's `smooth` (Globals `view.w`) blends `environment` towards
+   `environment_smooth`, one broad lobe round the light, and softens the key and the Fresnel.
+6. **Metal**: reflect the view ray and look up a procedural studio surround (bright soft box
    on the light's side, mid tone straight back, dark floor opposite, faint rim), plus a key
    specular, Fresnel to white at grazing angles, and grime from profile height.
-6. **Finish**: light over 1.0 spills into the other channels (hot gold goes cream, not lemon),
+7. **Finish**: light over 1.0 spills into the other channels (hot gold goes cream, not lemon),
    then sRGB encode if the target is not an sRGB format, and premultiplied output.
 
 Shadows are a separate entry point (`vs_shadow` / `fs_shadow`) drawn just before each prim,
