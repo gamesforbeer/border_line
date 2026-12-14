@@ -121,7 +121,7 @@ the metal.
 ## Rust Library
 
 It's not on crates.io yet.
-Note: default features off to avoid the baggage the come with the editor.
+Note: default features off to avoid the baggage that comes with the editor.
 
 ```toml
 [dependencies]
