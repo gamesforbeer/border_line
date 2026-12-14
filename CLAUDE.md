@@ -51,7 +51,7 @@ Subsystem details live in `doco/`. Read the relevant file when a task touches th
 border_line/
 |-- src/
 |   |-- lib.rs        # scaffolding only: module declarations and re-exports
-|   |-- border.rs     # the library front door: Border (load, images, fit_to) and Renderer (-> Pixels)
+|   |-- border.rs     # the library front door: Border (load, images, fit_to), Renderer (own device or yours, -> Pixels)
 |   |-- fit.rs        # fitting to a new size by lengthening along the stretch spans
 |   |-- prelude.rs    # the everyday names, re-exported
 |   |-- main.rs       # a shell around the lib: logging, then cli::parse

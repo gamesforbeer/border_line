@@ -126,6 +126,24 @@ impl Default for RenderOptions {
     }
 }
 
+/// Which GPU a renderer asks for when it opens a device of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gpu {
+    /// The integrated GPU on a machine with two; plenty for a border, and it leaves the big one asleep.
+    LowPower,
+    /// The discrete GPU on a machine with two; what the editor's render command uses.
+    HighPerformance,
+}
+
+impl Gpu {
+    pub(crate) fn power_preference(self) -> wgpu::PowerPreference {
+        match self {
+            Gpu::LowPower => wgpu::PowerPreference::LowPower,
+            Gpu::HighPerformance => wgpu::PowerPreference::HighPerformance,
+        }
+    }
+}
+
 /// A GPU device and the border pipelines on it. Make one and reuse it: creating it is the slow part.
 pub struct Renderer {
     device: wgpu::Device,
@@ -140,13 +158,13 @@ impl std::fmt::Debug for Renderer {
 }
 
 impl Renderer {
-    /// Opens its own windowless GPU device.
-    pub fn new() -> Result<Self> {
-        let (device, queue) = export::headless_device()?;
+    /// Opens a windowless GPU device of its own; drop the renderer when done to give its memory back.
+    pub fn new(gpu: Gpu) -> Result<Self> {
+        let (device, queue) = export::headless_device(gpu)?;
         Ok(Self::with_device(device, queue))
     }
 
-    /// Shares a device the caller already has (border_line::wgpu is the matching version).
+    /// Shares a device the caller already has, so there is no second one (border_line::wgpu is the matching version).
     pub fn with_device(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         let inner = BorderRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
         Self { device, queue, inner }

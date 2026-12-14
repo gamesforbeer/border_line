@@ -7,7 +7,7 @@
 // straight-alpha sRGB RGBA8, ready for egui::ColorImage::from_rgba_unmultiplied, a wgpu texture upload, or a PNG.
 
 use anyhow::{Context, Result};
-use border_line::{Border, Pixels, RenderOptions, Renderer};
+use border_line::{wgpu, Border, Gpu, Pixels, RenderOptions, Renderer};
 
 // The document, carried inside the binary: metal only, with a transparent middle.
 const FRAME_JSON: &str = include_str!("../data/borders/ui_frame.json");
@@ -20,9 +20,20 @@ struct FrameArt {
 }
 
 impl FrameArt {
+    /// No wgpu device of your own: opens a low-power one.
     fn new() -> Result<Self> {
+        Self::from_device(None)
+    }
+
+    /// Pass your program's wgpu device and queue if it has them (eframe: frame.wgpu_render_state()), or None
+    /// to open a low-power device of its own.
+    fn from_device(shared: Option<(wgpu::Device, wgpu::Queue)>) -> Result<Self> {
+        let renderer = match shared {
+            Some((device, queue)) => Renderer::with_device(device, queue),
+            None => Renderer::new(Gpu::LowPower)?,
+        };
         // A border with an image panel would also need .with_image(name_in_the_json, png_bytes).
-        Ok(Self { renderer: Renderer::new()?, border: Border::from_json(FRAME_JSON)? })
+        Ok(Self { renderer, border: Border::from_json(FRAME_JSON)? })
     }
 
     /// The frame at a new size: longer rails, same corners, nothing scaled. Call it when the size changes.
@@ -39,6 +50,7 @@ fn main() -> Result<()> {
     let width: f32 = args.get(1).context(usage)?.parse()?;
     let height: f32 = args.get(2).context(usage)?.parse()?;
 
+    // A program with no wgpu device of its own, so the renderer opens one.
     let mut art = FrameArt::new()?;
     let big = art.pixels(width, height)?;
     std::fs::write(out, big.to_png()?).with_context(|| format!("writing {out}"))?;

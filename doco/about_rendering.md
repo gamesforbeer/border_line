@@ -14,6 +14,11 @@ For use as a crate, `src/border.rs` is the front door: `Border` (a document plus
 all sit behind the default `editor` feature. `just vet-lib` builds the library without it, so a
 stray egui use outside the editor fails the gate.
 
+A `Renderer` either shares the caller's device (`Renderer::with_device`) or opens its own
+(`Renderer::new(Gpu)`, through `export::headless_device`). There is no default GPU: the caller
+picks `Gpu::LowPower` (integrated, what a library user wants) or `Gpu::HighPerformance`
+(discrete, what the `render` command uses). The editor uses eframe's device directly.
+
 wgpu is a direct dependency pinned to the version eframe uses, and re-exported as
 `border_line::wgpu`. If eframe moves to a new wgpu, bump both together: two wgpu versions in one
 tree make the editor's device types and the renderer's disagree, which is a compile error.

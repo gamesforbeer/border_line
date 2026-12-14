@@ -118,34 +118,39 @@ the metal.
 - The Canvas section sets the stretch spans (the orange bars beside the canvas) and has a Fit
   button to try a new size; undo puts it back.
 
-## Use it from your own Rust code
+## Rust Library
 
-It is not on crates.io; take it straight from GitHub. Turn the default features off and you
-get the renderer only, with no egui, windowing or GTK:
+It's not on crates.io yet.
+Note: default features off to avoid the baggage the come with the editor.
 
 ```toml
 [dependencies]
 border_line = { git = "https://github.com/gamesforbeer/border_line", default-features = false }
 ```
 
-That pulls in wgpu 24 and a few small, common crates (serde, png, anyhow, log and friends).
-Nothing ties your program to an egui version or any other GUI: you only ever get bytes back.
-
-Copy a border's `.json` into your project, then:
-
 ```rust
-use border_line::{Border, Pixels, RenderOptions, Renderer};
+use border_line::{wgpu, Border, Gpu, Pixels, RenderOptions, Renderer};
 
-const FRAME_JSON: &str = include_str!("borders/ui_frame.json");
+const FRAME_JSON: &str = include_str!("borders/ui_frame.json");  // the .json made in the editor
 
 struct FrameArt {
-    renderer: Renderer,  // make once and reuse (opens GPU device)
+    renderer: Renderer,  // make once and reuse (opens GPU device, or shares yours)
     border: Border,      // the settings 
 }
 
 impl FrameArt {
+    /// New render, low-power gpu if available to play nice on laptops.
     fn new() -> anyhow::Result<Self> {
-        Ok(Self { renderer: Renderer::new()?, border: Border::from_json(FRAME_JSON)? })
+        Self::from_device(None)
+    }
+
+    /// If you want to reuse an existing wgpu device (None opens one).
+    fn from_device(shared: Option<(wgpu::Device, wgpu::Queue)>) -> anyhow::Result<Self> {
+        let renderer = match shared {
+            Some((device, queue)) => Renderer::with_device(device, queue),
+            None => Renderer::new(Gpu::LowPower)?,
+        };
+        Ok(Self { renderer, border: Border::from_json(FRAME_JSON)? })
     }
 
     /// Call when your window changes size, not every frame.
@@ -170,9 +175,21 @@ do with them is up to you:
 - **a file**: `pixels.to_png()` gives PNG bytes.
 
 `Border::load(path)` reads a document from disk and finds its images next to it instead.
-`Renderer::new()` opens its own GPU device; if your program already has one, pass it in with
-`Renderer::with_device(device, queue)` (use `border_line::wgpu` so the versions match). It
-renders on the GPU, so it needs a working Vulkan, Metal or DX12 driver even with no window.
+
+The renderer needs a GPU device, and you say which:
+
+- **Your program already has one** (a wgpu app, or eframe on its default wgpu backend): share
+  it with `Renderer::with_device(device, queue)`. From eframe that is
+  `frame.wgpu_render_state()`, then `Some((rs.device.clone(), rs.queue.clone()))` (the clones
+  are cheap handles). Your wgpu must be the version border_line uses (`border_line::wgpu`,
+  currently 24).
+- **It has none**: `Renderer::new(Gpu::LowPower)` opens a windowless device of its own, on the
+  integrated GPU if there are two (`Gpu::HighPerformance` for the other one). Opening it takes
+  a moment and holds a few hundred MB of driver memory, so keep it while you need it and drop
+  it when you are done.
+
+Either way it renders on the GPU, so it needs a working Vulkan, Metal or DX12 driver even with
+no window.
 
 [examples/embed.rs](examples/embed.rs) is the whole thing as a runnable program:
 `cargo run --example embed -- out.png 640 360` (it renders twice from one renderer, as a

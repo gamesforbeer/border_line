@@ -8,7 +8,7 @@ use std::task::{Context, Poll, Waker};
 
 use anyhow::{anyhow, bail, Context as _};
 
-use crate::border::{Border, RenderOptions, Renderer};
+use crate::border::{Border, Gpu, RenderOptions, Renderer};
 use crate::document::Document;
 use crate::images::ImageStore;
 use crate::render::{BorderRenderer, View};
@@ -40,10 +40,10 @@ fn block_on<F: Future>(fut: F) -> F::Output {
 }
 
 /// A device with no window, for the command line renderer and tests.
-pub fn headless_device() -> anyhow::Result<(wgpu::Device, wgpu::Queue)> {
+pub fn headless_device(gpu: Gpu) -> anyhow::Result<(wgpu::Device, wgpu::Queue)> {
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: wgpu::Backends::PRIMARY, ..Default::default() });
     let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::HighPerformance,
+        power_preference: gpu.power_preference(),
         compatible_surface: None,
         force_fallback_adapter: false,
     }))
@@ -201,7 +201,7 @@ pub fn render_file(doc_path: &Path, out_path: &Path, size: Option<[f32; 2]>, opt
     if let Some([width, height]) = size {
         border.fit_to(width, height)?;
     }
-    let pixels = Renderer::new()?.render(&border, options)?;
+    let pixels = Renderer::new(Gpu::HighPerformance)?.render(&border, options)?;
     write_png(out_path, &pixels)?;
     log::info!("wrote {} ({}x{})", out_path.display(), pixels.width, pixels.height);
     Ok(())

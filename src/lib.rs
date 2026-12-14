@@ -23,7 +23,7 @@ pub mod scene;
 #[cfg(feature = "editor")]
 pub mod ui_panels;
 
-pub use border::{Border, RenderOptions, Renderer};
+pub use border::{Border, Gpu, RenderOptions, Renderer};
 pub use document::Document;
 pub use export::Pixels;
 // The wgpu this crate was built against, for callers who pass in their own device.
