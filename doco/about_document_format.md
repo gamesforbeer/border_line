@@ -68,7 +68,7 @@ the middle).
 | `shadow_softness` | 0.6     | Shadow blur, times each element's height.                  |
 | `shadow_opacity`  | 0.6     | 0..1.                                                      |
 | `across`          | 0       | 0..1: how far each rail turns the light into its own cross-section. At 0 there is one true light, so a post running towards it looks flat beside the pipes across it; towards 1 every rail gets the same highlight stripe, as an illustrator would draw it. Knobs and shadows are unaffected. |
-| `smooth`          | 0       | 0..1: blend from the crisp studio (a bright soft box, a hot highlight line, bright grazing edges) to a soft one: a broad lobe round the light with dark edges, so pipes and posts roll smoothly from shadow to a cream highlight. |
+| `smooth`          | 0       | 0..1, rails only: blend from the crisp studio (a bright soft box, a hot white highlight line, bright grazing edges) to a soft metal one: a gradual roll from a dark floor through a soft horizon to a highlight in the metal's own colour, with a reflected lip at the dark edge. Knobs keep the crisp studio, which reads better on a ball. |
 
 ## Materials
 

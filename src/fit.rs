@@ -115,10 +115,10 @@ mod tests {
     #[test]
     fn widening_the_rail_panel_moves_the_right_end_and_keeps_sizes() {
         let doc = sample("s1_panel.json");
-        let wide = fit(&doc, 2400.0, 150.0).unwrap();
-        assert_eq!(wide.canvas.width, 2400.0);
+        let wide = fit(&doc, 1760.0, 150.0).unwrap();
+        assert_eq!(wide.canvas.width, 1760.0);
         for (a, b) in knob_centers(&doc).iter().zip(knob_centers(&wide)) {
-            let expected = if a[0] < 800.0 { a[0] } else { a[0] + 800.0 };
+            let expected = if a[0] < 480.0 { a[0] } else { a[0] + 800.0 };
             assert!((b[0] - expected).abs() < 1e-3, "{a:?} -> {b:?}");
             assert_eq!(a[1], b[1]);
         }
@@ -171,9 +171,9 @@ mod tests {
     #[test]
     fn a_zero_width_span_can_grow_but_not_shrink() {
         let mut doc = sample("s1_panel.json");
-        doc.canvas.stretch_x = Some([800.0, 800.0]);
-        assert!(fit(&doc, 2000.0, 150.0).is_ok());
-        assert!(fit(&doc, 1500.0, 150.0).is_err());
+        doc.canvas.stretch_x = Some([480.0, 480.0]);
+        assert!(fit(&doc, 1360.0, 150.0).is_ok());
+        assert!(fit(&doc, 900.0, 150.0).is_err());
     }
 
     #[test]

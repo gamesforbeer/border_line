@@ -1,0 +1,517 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 960.0,
+    "height": 150.0,
+    "background": "#2a1d18",
+    "stretch_x": [
+      60.0,
+      900.0
+    ],
+    "stretch_y": [
+      50.0,
+      100.0
+    ]
+  },
+  "light": {
+    "azimuth_deg": 125.58778,
+    "elevation_deg": 66.0,
+    "intensity": 0.9,
+    "environment": 1.0,
+    "shadow_length": 0.8,
+    "shadow_softness": 0.6,
+    "shadow_opacity": 0.6,
+    "across": 0.8,
+    "smooth": 1.0
+  },
+  "materials": {
+    "filigree_gold": {
+      "color": "#e8a83c",
+      "roughness": 0.2,
+      "grime": 0.6
+    }
+  },
+  "profiles": {
+    "filigree_band": {
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.04,
+          0.06
+        ],
+        [
+          0.09,
+          0.09
+        ],
+        [
+          0.14,
+          0.06
+        ],
+        [
+          0.17,
+          0.035
+        ],
+        [
+          0.5,
+          0.02
+        ],
+        [
+          0.83,
+          0.035
+        ],
+        [
+          0.86,
+          0.06
+        ],
+        [
+          0.91,
+          0.09
+        ],
+        [
+          0.96,
+          0.06
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "smooth": true
+    }
+  },
+  "elements": [
+    {
+      "type": "panel",
+      "name": "marble",
+      "rect": [
+        0.0,
+        0.0,
+        960.0,
+        150.0
+      ],
+      "color": "#ffffff",
+      "image": "../background.png",
+      "image_scale": 0.9,
+      "inset": 0.0
+    },
+    {
+      "type": "rail",
+      "name": "top filigree",
+      "points": [
+        [
+          0.0,
+          8.0
+        ],
+        [
+          960.0,
+          8.0
+        ]
+      ],
+      "width": 15.0,
+      "caps": "butt",
+      "profile": "filigree_band",
+      "material": "filigree_gold",
+      "height": 1.0,
+      "ornament": {
+        "pattern": "vine",
+        "band": [
+          0.16,
+          0.84
+        ],
+        "period": 90.0,
+        "depth": -0.02,
+        "count": 3,
+        "phase": 0.0,
+        "fit": false,
+        "weight": 1.0
+      }
+    },
+    {
+      "type": "rail",
+      "name": "bottom filigree",
+      "points": [
+        [
+          0.0,
+          142.0
+        ],
+        [
+          960.0,
+          142.0
+        ]
+      ],
+      "width": 15.0,
+      "caps": "butt",
+      "profile": "filigree_band",
+      "material": "filigree_gold",
+      "height": 1.0,
+      "ornament": {
+        "pattern": "vine",
+        "band": [
+          0.16,
+          0.84
+        ],
+        "period": 90.0,
+        "depth": -0.02,
+        "count": 3,
+        "phase": 0.0,
+        "fit": false,
+        "weight": 1.0
+      }
+    },
+    {
+      "type": "rail",
+      "name": "upper pipe",
+      "points": [
+        [
+          30.0,
+          34.0
+        ],
+        [
+          930.0,
+          34.0
+        ]
+      ],
+      "width": 10.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "lower pipe",
+      "points": [
+        [
+          30.0,
+          116.0
+        ],
+        [
+          930.0,
+          116.0
+        ]
+      ],
+      "width": 10.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar UL",
+      "points": [
+        [
+          23.0,
+          34.0
+        ],
+        [
+          32.0,
+          34.0
+        ]
+      ],
+      "width": 15.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar UL step",
+      "points": [
+        [
+          32.0,
+          34.0
+        ],
+        [
+          41.0,
+          34.0
+        ]
+      ],
+      "width": 13.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar LL",
+      "points": [
+        [
+          23.0,
+          116.0
+        ],
+        [
+          32.0,
+          116.0
+        ]
+      ],
+      "width": 15.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar LL step",
+      "points": [
+        [
+          32.0,
+          116.0
+        ],
+        [
+          41.0,
+          116.0
+        ]
+      ],
+      "width": 13.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar UR",
+      "points": [
+        [
+          928.0,
+          34.0
+        ],
+        [
+          937.0,
+          34.0
+        ]
+      ],
+      "width": 15.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar UR step",
+      "points": [
+        [
+          919.0,
+          34.0
+        ],
+        [
+          928.0,
+          34.0
+        ]
+      ],
+      "width": 13.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar LR",
+      "points": [
+        [
+          928.0,
+          116.0
+        ],
+        [
+          937.0,
+          116.0
+        ]
+      ],
+      "width": 15.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "collar LR step",
+      "points": [
+        [
+          919.0,
+          116.0
+        ],
+        [
+          928.0,
+          116.0
+        ]
+      ],
+      "width": 13.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "left post",
+      "points": [
+        [
+          15.0,
+          10.0
+        ],
+        [
+          15.0,
+          140.0
+        ]
+      ],
+      "width": 18.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "right post",
+      "points": [
+        [
+          945.0,
+          10.0
+        ],
+        [
+          945.0,
+          140.0
+        ]
+      ],
+      "width": 18.0,
+      "caps": "butt",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "knob",
+      "name": "knob TL",
+      "center": [
+        15.0,
+        10.0
+      ],
+      "radius": 11.0,
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "knob",
+      "name": "knob BL",
+      "center": [
+        15.0,
+        140.0
+      ],
+      "radius": 11.0,
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "knob",
+      "name": "knob TR",
+      "center": [
+        945.0,
+        10.0
+      ],
+      "radius": 11.0,
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "knob",
+      "name": "knob BR",
+      "center": [
+        945.0,
+        140.0
+      ],
+      "radius": 11.0,
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "ring TL",
+      "points": [
+        [
+          5.0,
+          20.0
+        ],
+        [
+          25.0,
+          20.0
+        ]
+      ],
+      "width": 4.0,
+      "caps": "round",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "ring BL",
+      "points": [
+        [
+          5.0,
+          130.0
+        ],
+        [
+          25.0,
+          130.0
+        ]
+      ],
+      "width": 4.0,
+      "caps": "round",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "ring TR",
+      "points": [
+        [
+          935.0,
+          20.0
+        ],
+        [
+          955.0,
+          20.0
+        ]
+      ],
+      "width": 4.0,
+      "caps": "round",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    },
+    {
+      "type": "rail",
+      "name": "ring BR",
+      "points": [
+        [
+          935.0,
+          130.0
+        ],
+        [
+          955.0,
+          130.0
+        ]
+      ],
+      "width": 4.0,
+      "caps": "round",
+      "profile": "round",
+      "material": "gold",
+      "height": 1.0
+    }
+  ]
+}

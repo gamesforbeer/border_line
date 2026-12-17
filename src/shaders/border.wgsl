@@ -352,25 +352,28 @@ fn environment(r: vec3<f32>, l: vec3<f32>, rough: f32) -> f32 {
     return 0.72 + 1.1 * soft_box - 0.62 * floor_dark + 0.5 * rim;
 }
 
-// A soft studio: one broad lobe round the light falling to a dark surround, so tubes roll off smoothly.
+// A soft studio for tubes, by k = r.l: dark floor, a soft horizon shoulder, a key lobe and a bounce at the far edge.
 fn environment_smooth(r: vec3<f32>, l: vec3<f32>) -> f32 {
-    let k = 0.5 + 0.5 * dot(r, l);
-    return 0.12 + 1.05 * pow(k, 2.5);
+    let k = dot(r, l);
+    let horizon = 0.6 * smoothstep(-0.05, 0.35, k);
+    let key = 0.9 * pow(0.5 + 0.5 * k, 6.0);
+    let bounce = 0.25 * smoothstep(-0.35, -0.8, k);
+    return 0.05 + horizon + key + bounce;
 }
 
-fn shade_metal(n: vec3<f32>, base: vec3<f32>, rough: f32, ao: f32, l: vec3<f32>) -> vec3<f32> {
+// Soft is the blend towards the smooth studio, where the highlight takes the metal's own colour, never white.
+fn shade_metal(n: vec3<f32>, base: vec3<f32>, rough: f32, ao: f32, l: vec3<f32>, soft: f32) -> vec3<f32> {
     let v = vec3<f32>(0.0, 0.0, 1.0);
     let r = reflect(-v, n);
-    let soft = g.view.w;
-    let env = mix(environment(r, l, rough), environment_smooth(r, l), soft) * g.light2.x;
-    // The smooth studio also broadens and calms the key highlight and keeps grazing edges dark.
-    let shininess = mix(220.0, 12.0, rough) * mix(1.0, 0.15, soft);
-    let spec = pow(max(dot(r, l), 0.0), shininess) * (shininess + 2.0) / 30.0 * mix(1.0, 0.35, soft);
+    let env = environment(r, l, rough) * g.light2.x;
+    let shininess = mix(220.0, 12.0, rough);
+    let spec = pow(max(dot(r, l), 0.0), shininess) * (shininess + 2.0) / 30.0;
     let diffuse = 0.18 * max(dot(n, l), 0.0);
-    let edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 5.0) * mix(1.0, 0.3, soft);
-    let fresnel = base + (vec3<f32>(1.0) - base) * edge;
-    let lit = fresnel * (env + diffuse) + base * spec * 0.6 + vec3<f32>(spec) * 0.4;
-    return lit * g.light.w * ao;
+    let fresnel = base + (vec3<f32>(1.0) - base) * pow(1.0 - clamp(n.z, 0.0, 1.0), 5.0);
+    let crisp = fresnel * (env + diffuse) + base * spec * 0.6 + vec3<f32>(spec) * 0.4;
+    let core = 0.6 * pow(max(dot(r, l), 0.0), 24.0);
+    let smooth_lit = base * (environment_smooth(r, l) * g.light2.x + core);
+    return mix(crisp, smooth_lit, soft) * g.light.w * ao;
 }
 
 fn to_srgb(c: vec3<f32>) -> vec3<f32> {
@@ -485,7 +488,9 @@ fn shade_relief(pr: Prim, p: vec2<f32>) -> vec4<f32> {
     // Grime settles by height including the relief, so raised work stands up out of it.
     let h_norm = clamp(h / pr.mat.y, 0.0, 1.0);
     let ao = mix(1.0, (0.25 + 0.75 * smoothstep(0.0, 0.85, h_norm)) * orn_ao, pr.mat.x);
-    let rgb = shade_metal(n, pr.color.rgb, pr.color.a, ao, relief_light(pr, geo));
+    // Smooth is for tubes; knobs keep the crisp studio, whose horizon reads as metal on a ball.
+    let soft = select(0.0, g.view.w, pr.head.x == KIND_RAIL);
+    let rgb = shade_metal(n, pr.color.rgb, pr.color.a, ao, relief_light(pr, geo), soft);
     return finish(rgb, cov);
 }
 

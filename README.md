@@ -56,7 +56,7 @@ A **material** is a metal colour plus roughness and grime: `gold`, `old_gold`, `
 
 One **light** sets the direction, the strength of the reflected studio surround, how far each
 rail turns it across itself (so upright posts shine like the pipes), how soft the studio is
-(smooth gradients round tubes rather than a hard highlight line), and the length, blur and
+on rails (gradual metallic shading round tubes rather than a hard highlight line), and the length, blur and
 darkness of the cast shadows.
 
 ### A tiny example

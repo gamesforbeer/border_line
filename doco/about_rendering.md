@@ -63,8 +63,9 @@ Each prim is drawn as a screen quad over its bounds. Per fragment:
 4. **Normal** from the combined gradient, scaled by the element's `height`.
 5. **Light**: for rails, `relief_light` swings the light towards the rail's own cross-section
    by the document's `across` (Globals `viewport.w`), so posts and pipes shine alike.
-   The document's `smooth` (Globals `view.w`) blends `environment` towards
-   `environment_smooth`, one broad lobe round the light, and softens the key and the Fresnel.
+   The document's `smooth` (Globals `view.w`, rails only) blends the crisp result towards
+   `environment_smooth`: dark floor, soft horizon, key lobe and far-edge bounce, all tinted by
+   the metal with a broad tinted core instead of a white highlight, so it stays metallic.
 6. **Metal**: reflect the view ray and look up a procedural studio surround (bright soft box
    on the light's side, mid tone straight back, dark floor opposite, faint rim), plus a key
    specular, Fresnel to white at grazing angles, and grime from profile height.
